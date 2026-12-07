@@ -213,7 +213,7 @@ func (t Collection) checkIndexExists(ctx context.Context, database *mongo.Databa
 	}
 	defer func() {
 		if closeErr := cursor.Close(ctx); closeErr != nil {
-			logger.New().Error(closeErr)
+			logger.Default().ErrorContext(ctx, "index cursor close failed", "error", closeErr)
 		}
 	}()
 
@@ -221,7 +221,7 @@ func (t Collection) checkIndexExists(ctx context.Context, database *mongo.Databa
 	for cursor.Next(ctx) {
 
 		if err := cursor.Decode(&indexInfo); err != nil {
-			logger.New().Error(err)
+			logger.Default().ErrorContext(ctx, "index decode failed", "error", err)
 			continue
 		}
 		if v, ok := indexInfo["key"]; ok {

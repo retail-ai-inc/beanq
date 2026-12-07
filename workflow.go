@@ -263,7 +263,7 @@ func (w *Workflow) Run() (err error) {
 		}
 		defer func() {
 			if _, err := w.wfMux.UnlockContext(w.ctx); err != nil {
-				logger.New().Error(err)
+				logger.Default().ErrorContext(w.ctx, "workflow unlock failed", "error", err)
 			}
 		}()
 	}
@@ -666,7 +666,7 @@ func NewWorkflowRecord() *WorkflowRecord {
 				if err == nil {
 					return
 				}
-				logger.New().Error(err)
+				logger.Default().Error("workflow record failed", "error", err)
 			},
 			asyncPool: newAsyncPool(-1),
 		}
@@ -716,7 +716,7 @@ func (w *WorkflowRecord) Write(ctx context.Context, data any) {
 
 func (w *WorkflowRecord) SyncWrite(ctx context.Context, data any) error {
 	if !w.on || w.mongoCollection == nil {
-		logger.New().Info(fmt.Sprintf("workflow record data: %+v", data))
+		logger.Default().Info("workflow record", "data", data)
 		return nil
 	}
 

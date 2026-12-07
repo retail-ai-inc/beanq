@@ -46,5 +46,5 @@ func (c callbackWithRetry) Error(ctx context.Context, err error) {
 		c.onError(ctx, err)
 		return
 	}
-	logger.New().Error(err)
+	logger.Default().ErrorContext(ctx, "consumer callback failed", "error", err)
 }

@@ -93,5 +93,5 @@ var defaultCaptureException = func(ctx context.Context, err any) {
 		return
 	}
 
-	logger.New().Error(err)
+	logger.Default().ErrorContext(ctx, "async task failed", "error", err)
 }

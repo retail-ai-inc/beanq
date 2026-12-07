@@ -73,9 +73,9 @@ func WatchCAFile(ctx context.Context, serviceName string, caFile string, reload 
 				reloadCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 				defer cancel()
 
-				logger.New().Debug("CA file changed, reloading client", "service", serviceName, "reason", reason)
+				logger.Default().DebugContext(ctx, "CA file changed, reloading client", "service", serviceName, "reason", reason)
 				if err := reload(reloadCtx); err != nil {
-					logger.New().Error("reload failed, keep using old client", "service", serviceName, "error", err)
+					logger.Default().ErrorContext(ctx, "reload failed, keep using old client", "service", serviceName, "error", err)
 				}
 			})
 		}
@@ -106,12 +106,12 @@ func WatchCAFile(ctx context.Context, serviceName string, caFile string, reload 
 				if !ok {
 					return
 				}
-				logger.New().Debug("CA watcher error", "service", serviceName, "error", err)
+				logger.Default().DebugContext(ctx, "CA watcher error", "service", serviceName, "error", err)
 			}
 		}
 	}()
 
-	logger.New().Debug("watching CA file", "service", serviceName, "file", absCAFile)
+	logger.Default().DebugContext(ctx, "watching CA file", "service", serviceName, "file", absCAFile)
 	return nil
 }
 

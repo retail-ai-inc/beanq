@@ -94,6 +94,6 @@ func main() {
 	}))
 
 	if err != nil {
-		logger.New().Error(err)
+		logger.Default().Error("operation failed", "error", err)
 	}
 }

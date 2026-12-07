@@ -84,14 +84,14 @@ func main() {
 			}
 			payload, err := json.Marshal(msg)
 			if err != nil {
-				logger.New().Error(err)
+				logger.Default().Error("operation failed", "error", err)
 				continue
 			}
 
 			id := fmt.Sprintf("%s-message-%02d", orderKey, publishOrder)
 			cmd := pub.BQ().WithContext(ctx).SetId(id).PublishSequence(channel, topic, orderKey, payload)
 			if err := cmd.Error(); err != nil {
-				logger.New().Error(err)
+				logger.Default().Error("operation failed", "error", err)
 				continue
 			}
 			published++

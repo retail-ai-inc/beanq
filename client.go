@@ -470,19 +470,18 @@ func (c *Client) Wait(ctx context.Context) {
 	c.startMigration(ctx)
 	c.startHostReporter(ctx)
 
-	logger.New().Info("Beanq Start")
+	logger.Default().Info("Beanq Start")
 	<-ctx.Done()
 	select {
 	case <-handlersDone:
 	case <-time.After(c.gracefulShutdownTimeout() + clientShutdownCleanupTimeout):
-		logger.New().Warn("Beanq graceful shutdown timed out")
+		logger.Default().Warn("Beanq graceful shutdown timed out")
 	}
 	if err := c.Close(); err != nil {
 		collector.Add(err)
 	}
 	collector.Flush()
-	logger.New().Info("Beanq Stop")
-	_ = logger.New().Sync()
+	logger.Default().Info("Beanq Stop")
 }
 
 func (c *Client) gracefulShutdownTimeout() time.Duration {

@@ -156,7 +156,7 @@ func (t *Dashboard) Info(w http.ResponseWriter, r *http.Request) {
 	// could otherwise return an empty result even though the ZSET has data.
 	queues, err := t.client.ZRevRange(ctx, totalkey, 0, 999).Result()
 	if err != nil {
-		logger.New().Error(err)
+		logger.Default().ErrorContext(ctx, "dashboard snapshots read failed", "error", err)
 		result.Code = berror.InternalServerErrorCode
 		result.Msg = err.Error()
 		_ = result.EventMsg(w, eventName)

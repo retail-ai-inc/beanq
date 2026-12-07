@@ -51,19 +51,19 @@ func main() {
 	_, err := csm.BQ().WithContext(ctx).IgnoreRetryConditions().Subscribe("default-channel", "default-topic", beanq.DefaultHandle{
 		DoHandle: func(ctx context.Context, message *beanq.Message) error {
 			// time.Sleep(20 * time.Second)
-			logger.New().With("default-channel", "default-topic").Info(message.Payload)
+			logger.Default().With("channel", "default-channel", "topic", "default-topic").Info("message received", "payload", message.Payload)
 			return nil
 		},
 		DoCancel: func(ctx context.Context, message *beanq.Message) error {
 			return nil
 		},
 		DoError: func(ctx context.Context, err error) {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 
 		},
 	})
 	if err != nil {
-		logger.New().Error(err)
+		logger.Default().Error("operation failed", "error", err)
 	}
 	// begin to consume information
 	csm.Wait(ctx)
