@@ -71,7 +71,7 @@ func executeMessage(ctx context.Context, job public.Stream, handler public.Callb
 
 	// Parent cancellation means ownership is being relinquished. Do not invoke the
 	// error callback or return a result which could be logged and acknowledged.
-	if ctx.Err() != nil {
+	if ctx.Err() != nil || remoteConsumerCanceled(handler) {
 		return job, false
 	}
 
