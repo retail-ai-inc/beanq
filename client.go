@@ -232,7 +232,7 @@ func (c *Client) Close() error {
 
 func New(config *BeanqConfig, options ...ClientOption) *Client {
 	if config == nil {
-		logger.New().Panic("new client err:", berror.ErrInvalidConfig.WithMessage("config is nil"))
+		panic(berror.ErrInvalidConfig.WithMessage("config is nil"))
 	}
 	candidate := ResolvedConfig{BeanqConfig: cloneBeanqConfig(*config)}
 	candidate.ApplyDefaults()
@@ -244,7 +244,7 @@ func New(config *BeanqConfig, options ...ClientOption) *Client {
 	if client.broker == nil {
 		resolved, err := config.Resolve()
 		if err != nil {
-			logger.New().Panic("new client err:", err)
+			panic(err)
 		}
 		candidate = resolved
 		client.broker, client.captureConfig = newBrokerFromConfig(candidate)
@@ -263,11 +263,11 @@ func New(config *BeanqConfig, options ...ClientOption) *Client {
 // for tenantCode in the default Mongo tenants collection.
 func (c *Client) WithTenant(tenantCode string) *Client {
 	if c == nil || c.config == nil || c.tenantLookupConfig == nil {
-		logger.New().Panic("with tenant err:", berror.ErrInvalidConfig.WithMessage("client is not initialized"))
+		panic(berror.ErrInvalidConfig.WithMessage("client is not initialized"))
 	}
 	tenantConfig, err := resolveTenantConfig(context.Background(), c.tenantLookupConfig, tenantCode)
 	if err != nil {
-		logger.New().Panic("with tenant err:", err)
+		panic(err)
 	}
 	broker, captureConfig := newBrokerFromConfig(tenantConfig)
 	if closer, ok := c.broker.(interface{ Close() error }); ok {
@@ -275,7 +275,7 @@ func (c *Client) WithTenant(tenantCode string) *Client {
 			if tenantCloser, ok := broker.(interface{ Close() error }); ok {
 				_ = tenantCloser.Close()
 			}
-			logger.New().Panic("with tenant err: close default broker:", err)
+			panic(err)
 		}
 	}
 	c.broker = broker
@@ -296,22 +296,21 @@ func newBrokerFromConfig(config ResolvedConfig) (Broker, *capture.Config) {
 	case "redis":
 		return newRedisBroker(config)
 	default:
-		logger.New().Panic("new broker err:", berror.ErrUnsupportedBroker.WithMessage(config.Broker))
-		return nil, nil
+		panic(berror.ErrUnsupportedBroker.WithMessage(config.Broker))
 	}
 }
 
 func newRedisBroker(config ResolvedConfig) (Broker, *capture.Config) {
 	driver, err := bredis.NewRedisClient(context.Background(), config.redisClientOptions())
 	if err != nil {
-		logger.New().Panic("new broker err:", err)
+		panic(err)
 	}
 
 	broker := bredis.NewBrokerWithOptions(driver, config.redisBrokerOptions())
 	preloadCtx, preloadCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer preloadCancel()
 	if err := broker.PreloadScripts(preloadCtx); err != nil {
-		logger.New().Panic("preload Redis scripts:", err)
+		panic(err)
 	}
 
 	var captureConfig *capture.Config
@@ -320,7 +319,7 @@ func newRedisBroker(config ResolvedConfig) (Broker, *capture.Config) {
 		captureConfig = loadCaptureConfig(config.Mongo)
 		store, err := newMongoStore(context.Background(), config.Mongo)
 		if err != nil {
-			logger.New().Panic("new mongo store err:", err)
+			panic(err)
 		}
 		migrator = store
 	}
@@ -366,11 +365,11 @@ func GetBrokerDriver[T any]() T {
 	driver := brokerDriver
 	brokerDriverMu.RUnlock()
 	if driver == nil {
-		logger.New().Panic("the broker has not been initialized yet")
+		panic("the broker has not been initialized yet")
 	}
 	typedDriver, ok := driver.(T)
 	if !ok {
-		logger.New().Panic("broker driver has unexpected type")
+		panic("broker driver has unexpected type")
 	}
 	return typedDriver
 }

@@ -82,12 +82,12 @@ func InitWorkflow(beanqConfig *BeanqConfig) {
 	workflowOnce.Do(func() {
 		resolved, err := beanqConfig.Resolve()
 		if err != nil {
-			logger.New().Panic("new redis workflow client err:", err)
+			panic(err)
 		}
 		workflowClient, workflowErr = bredis.NewRedisClient(context.Background(), resolved.redisClientOptions())
 
 		if workflowErr != nil {
-			logger.New().Panic("new redis workflow client err:", workflowErr)
+			panic(workflowErr)
 		}
 		workflowRedisConfig = &beanqConfig.Redis
 		workflowConfig.Collection = struct {
@@ -337,8 +337,7 @@ func (w *Workflow) executor(branch *TransBranch, op string) (err error) {
 	defer func() {
 		if e := recover(); e != nil || err != nil {
 			if err == nil {
-				logger.New().Panic(fmt.Sprintf("%v\n%s", e, string(debug.Stack())))
-				err = fmt.Errorf("%v", e)
+				panic(fmt.Sprintf("%v\n%s", e, debug.Stack()))
 			}
 		}
 	}()
