@@ -1,3 +1,73 @@
+// Package logger provides BeanQ logging through the standard library log/slog.
+// The default logger writes JSON to stdout at INFO level with service=beanq.
+//
+// # Usage
+//
+// Import log/slog and github.com/retail-ai-inc/beanq/v4/helper/logger.
+// Configure the default before starting workers:
+//
+//	runtime, err := logger.New(logger.Config{
+//		Level:   slog.LevelInfo,
+//		Format:  logger.FormatJSON,
+//		Service: "orders",
+//		Env:     "production",
+//	})
+//	if err != nil {
+//		return err
+//	}
+//	defer runtime.Close()
+//	logger.SetDefault(runtime.Logger)
+//
+//	log := runtime.Logger.With(slog.String("component", "consumer"))
+//	log.ErrorContext(ctx, "message processing failed",
+//		slog.String("message_id", messageID),
+//		slog.Any("error", err),
+//	)
+//	runtime.SetLevel(slog.LevelDebug)
+//
+// Set Level to slog.LevelWarn to suppress INFO and DEBUG in production while
+// retaining WARN and ERROR. SetLevel changes the threshold at runtime for the
+// runtime and all its child loggers.
+//
+// Constructors create independent instances. Prefer passing *slog.Logger to
+// components with their own configuration. SetDefault affects BeanQ logging
+// only; applications can call slog.SetDefault to replace the process logger.
+// Replacing the default does not close the previous runtime or change existing
+// child loggers.
+//
+// # Output and fields
+//
+// FormatJSON and FormatText use the official handlers. Fields follow slog
+// conventions: time (RFC3339Nano), level, msg, optional source, and application
+// attributes such as service, version, env, component, topic, channel,
+// message_id, and error. Use stable messages and structured attributes instead
+// of concatenating values. With returns an independent child logger. Context
+// methods pass context to handlers but do not automatically extract trace IDs;
+// bind them explicitly when available. Enable AddSource to include the logging
+// call site. Record stacktrace explicitly at panic recovery boundaries when
+// needed.
+//
+// # File rotation and shutdown
+//
+// To rotate files, configure:
+//
+//	File: &logger.FileConfig{
+//		Filename:   "beanq.log",
+//		MaxSize:    100,
+//		MaxBackups: 3,
+//		MaxAge:     7,
+//		Compress:   true,
+//	}
+//
+// Limits follow lumberjack conventions: size in MB, age in days, and zero
+// values use its defaults. File and Output are mutually exclusive. Close the
+// runtime after workers stop. Close is idempotent and releases internally
+// owned files; caller-supplied writers remain owned by the caller. Standard
+// handlers write synchronously and have no Sync method. File opening is lazy,
+// and write failures follow standard slog behavior: logging methods do not
+// return handler errors.
+//
+
 package logger
 
 import (

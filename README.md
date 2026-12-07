@@ -21,8 +21,6 @@
 
 ## 📖 Overview
 
-Logging uses Go's standard `log/slog`; see [logging configuration and migration](helper/logger/README.md).
-
 Beanq is a high-performance message queue system developed based on **Redis Stream**, providing three types of queues:
 - ✅ **Normal Queues** - Immediate message processing
 - ⏱️ **Delay Queues** - Scheduled message delivery with priority support
