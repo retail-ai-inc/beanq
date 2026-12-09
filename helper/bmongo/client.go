@@ -42,6 +42,7 @@ type BMongo struct {
 	roleCollection     string
 	configCollection   string
 	tenantCollection   string
+	detailCollections  []string
 }
 
 // EventRuntimePercentiles returns approximate runtime percentiles for successful
@@ -206,6 +207,7 @@ func NewMongo(host, port string,
 			optCollection:      "opt_logs",
 			roleCollection:     "roles",
 			tenantCollection:   "tenants",
+			detailCollections:  configuredCollectionNames(collections),
 		}
 		if v, ok := collections["event"]; ok {
 			mgo.eventCollection = v
@@ -809,11 +811,35 @@ type CollectionState struct {
 	Sharded        bool   `json:"sharded" bson:"sharded"`
 }
 
+// configuredCollectionNames snapshots the configured physical collection names.
+// Empty names are excluded and aliases pointing to the same collection are deduplicated.
+func configuredCollectionNames(collections map[string]string) []string {
+	names := make([]string, 0, len(collections))
+	seen := make(map[string]struct{}, len(collections))
+	for _, name := range collections {
+		if name == "" {
+			continue
+		}
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
 func (t *BMongo) MongoDetail(ctx context.Context) ([]CollectionState, error) {
 
 	var err error
 
-	collections, err := t.database.ListCollectionNames(ctx, bson.D{})
+	// An empty allowlist must not fall back to listing the entire database.
+	if len(t.detailCollections) == 0 {
+		return []CollectionState{}, nil
+	}
+	filter := bson.D{{Key: "name", Value: bson.D{{Key: "$in", Value: t.detailCollections}}}}
+	collections, err := t.database.ListCollectionNames(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -825,7 +851,7 @@ func (t *BMongo) MongoDetail(ctx context.Context) ([]CollectionState, error) {
 		cmd := bson.D{
 			{Key: "collStats", Value: collection},
 		}
-		if cmderr := t.database.RunCommand(ctx, cmd).Decode(&colState); err != nil {
+		if cmderr := t.database.RunCommand(ctx, cmd).Decode(&colState); cmderr != nil {
 			err = errors.Join(err, fmt.Errorf("error getting stats for %s: %w", collection, cmderr))
 			continue
 		}
@@ -893,7 +919,7 @@ func (t *BMongo) TenantsAdd(ctx context.Context, tenant *Tenants) (string, error
 		lastId = primitive.NewObjectID().Hex()
 		tenant.Id = lastId
 	}
-	
+
 	_, err := t.database.Collection(t.tenantCollection).InsertOne(ctx, tenant)
 	if err != nil {
 		return "", err

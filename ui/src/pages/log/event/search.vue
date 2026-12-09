@@ -1,48 +1,41 @@
 <template>
-  <div class="row mb-4">
-    <div class="col">
-      <h5 class="card-title">List of Event Log</h5>
+  <section class="event-filters" aria-label="Filter event logs">
+    <div class="filter-heading">
+      <h6>Filters</h6>
+      <span>Narrow down events by type, status, topic or message ID.</span>
     </div>
-  </div>
-  <div class="row">
-    <div class="col-12">
-      <div class="row">
-        <div class="col">
-          <div class="form-row mb-3">
-            <div class="col-2" style="padding-right: 1rem">
-              <select class="form-select" aria-label="Default select" id="formMoodType" name="formMoodType" style="cursor: pointer" v-model="form.moodType">
+    <div class="filter-grid">
+      <div class="filter-field">
+        <label for="formMoodType">Mood Type</label>
+        <select class="form-select" aria-label="Mood type" id="formMoodType" name="formMoodType" style="cursor: pointer" v-model="form.moodType">
                 <option selected value="">Mood Type</option>
                 <option value="normal">normal</option>
                 <option value="delay">delay</option>
                 <option value="sequential">sequential</option>
               </select>
-            </div>
-            <div class="col-2" style="padding-right: 1rem;">
-              <div class="form-row">
-                <div class="col">
-                  <select class="form-select" aria-label="Default select" id="formStatus" name="formStatus" style="cursor: pointer" v-model="form.status">
+      </div>
+      <div class="filter-field">
+        <label for="formStatus">Status</label>
+        <select class="form-select" aria-label="Status" id="formStatus" name="formStatus" style="cursor: pointer" v-model="form.status">
                     <option selected value="">All status</option>
                     <option value="published">Published</option>
                     <option value="success">Success</option>
                     <option value="failed">Failed</option>
                   </select>
-                </div>
-              </div>
-            </div>
-            <div class="col-2" style="padding-right: 1rem;">
-              <input type="text" class="form-control" id="formTopicName" name="formTopicName"  v-model="form.topicName" placeholder="Topic name">
-            </div>
-            <div class="col" style="padding-right: 1rem;">
-              <input type="text" class="form-control" id="formId" name="formId"  v-model="form.id" placeholder="Search by MessageId">
-            </div>
-            <div class="col-auto">
-              <button type="submit" class="btn btn-primary" @click="search">{{$t('search')}}</button>
-            </div>
-          </div>
-        </div>
+      </div>
+      <div class="filter-field">
+        <label for="formTopicName">Topic</label>
+        <input type="text" class="form-control" id="formTopicName" name="formTopicName"  v-model="form.topicName" placeholder="Topic name">
+      </div>
+      <div class="filter-field">
+        <label for="formId">Message ID</label>
+        <input type="text" class="form-control" id="formId" name="formId"  v-model="form.id" placeholder="Search by MessageId">
+      </div>
+      <div class="filter-actions">
+        <button type="submit" class="btn btn-primary" @click="search">{{$t('search')}}</button>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 <script setup>
 import {defineProps,defineEmits} from "vue";
@@ -67,5 +60,105 @@ const search = function (){
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+}
+</style>
+<style scoped>
+.event-filters {
+  padding: 1.25rem;
+  border: 1px solid #e9ecef;
+  border-radius: 0.75rem;
+  background: #f8f9fb;
+}
+
+.filter-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.625rem;
+  margin-bottom: 1rem;
+}
+
+.filter-heading h6 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.filter-heading > span {
+  color: #6c757d;
+  font-size: 0.75rem;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.75fr) auto;
+  align-items: end;
+  gap: 0.875rem;
+}
+
+.filter-field {
+  min-width: 0;
+}
+
+.filter-field label {
+  display: block;
+  margin-bottom: 0.375rem;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.form-select,
+.form-control {
+  min-height: 38px;
+  border-color: #e2e8f0;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.form-control::placeholder {
+  color: #94a3b8;
+}
+
+.form-select:focus,
+.form-control:focus {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.08);
+}
+
+.filter-actions .btn {
+  min-height: 38px;
+  padding: 0.375rem 1.125rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+@media (max-width: 1199.98px) {
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-actions {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .event-filters {
+    padding: 1rem;
+  }
+
+  .filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filter-actions,
+  .filter-actions .btn {
+    width: 100%;
+  }
 }
 </style>

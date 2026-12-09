@@ -78,7 +78,7 @@
           </div>
         </div>
         <div class="table-responsive">
-          <table class="table table-hover table-sm align-middle mb-0">
+          <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
                 <th>Channel / Topic</th>
@@ -146,7 +146,7 @@
               <router-link to="/admin/log/dlq" class="small">All →</router-link>
             </div>
             <div class="table-responsive">
-              <table class="table table-sm align-middle mb-0">
+              <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
                     <th>ID</th>
@@ -175,26 +175,28 @@
         <div class="card queue-card h-100">
           <div class="card-body">
             <h6 class="mb-2">System Health</h6>
-            <table class="table table-sm align-middle mb-0">
-              <thead class="table-light">
-                <tr>
-                  <th>Component</th>
-                  <th>Status</th>
-                  <th>Detail</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(h, i) in healthRows" :key="i">
-                  <td>{{ h.name }}</td>
-                  <td>
-                    <span class="badge" :class="h.ok ? 'text-bg-success' : 'text-bg-warning'">
-                      {{ h.ok ? "Healthy" : "Attention" }}
-                    </span>
-                  </td>
-                  <td class="text-muted small">{{ h.detail }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Component</th>
+                    <th>Status</th>
+                    <th>Detail</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(h, i) in healthRows" :key="i">
+                    <td>{{ h.name }}</td>
+                    <td>
+                      <span class="badge" :class="h.ok ? 'text-bg-success' : 'text-bg-warning'">
+                        {{ h.ok ? "Healthy" : "Attention" }}
+                      </span>
+                    </td>
+                    <td class="text-muted small">{{ h.detail }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -236,7 +238,7 @@
           <div class="col-lg-6">
             <h6 class="small text-muted mb-2">Consumer Groups</h6>
             <div class="table-responsive">
-              <table class="table table-sm align-middle mb-0">
+              <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
                     <th>Group</th>
@@ -263,7 +265,7 @@
           <div class="col-lg-6">
             <h6 class="small text-muted mb-2">Hot Sequence orderKeys</h6>
             <div class="table-responsive">
-              <table class="table table-sm align-middle mb-0">
+              <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
                     <th>orderKey</th>
@@ -291,7 +293,7 @@
           <div class="col-lg-6">
             <h6 class="small text-muted mb-2">Delay Promote Lag</h6>
             <div class="table-responsive">
-              <table class="table table-sm align-middle mb-0">
+              <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
                     <th>Channel / Topic</th>
@@ -337,26 +339,28 @@
         </div>
         <div v-for="(item, index) in pods" :key="index" class="mb-3" :class="{ 'mb-0': index === pods.length - 1 }">
           <div class="fw-semibold mb-2">{{ item.hostName }}</div>
-          <table class="table table-sm mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Cpu Total</th>
-                <th>Cpu Percent</th>
-                <th>Memory Total</th>
-                <th>Memory Percent</th>
-                <th>Memory Used</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>{{ item.cpuCount }}</td>
-                <td>{{ item.cpuPercent }}(%)</td>
-                <td>{{ item.memoryTotal }}(GB)</td>
-                <td>{{ item.memoryPercent }}(%)</td>
-                <td>{{ item.memoryUsed }}(MB)</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Cpu Total</th>
+                  <th>Cpu Percent</th>
+                  <th>Memory Total</th>
+                  <th>Memory Percent</th>
+                  <th>Memory Used</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>{{ item.cpuCount }}</td>
+                  <td>{{ item.cpuPercent }}(%)</td>
+                  <td>{{ item.memoryTotal }}(GB)</td>
+                  <td>{{ item.memoryPercent }}(%)</td>
+                  <td>{{ item.memoryUsed }}(MB)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
@@ -1247,5 +1251,73 @@ onUnmounted(() => {
 
 .card-header .btn-link:hover {
   color: #0d6efd !important;
+}
+
+/* Shared dashboard table treatment, matching the queue list. */
+.table-responsive {
+  border: 1px solid #edf0f3;
+  border-radius: 0.625rem;
+}
+
+.table {
+  --bs-table-border-color: #edf0f3;
+  --bs-table-hover-bg: rgba(13, 110, 253, 0.035);
+  font-size: 0.875rem;
+}
+
+.table thead {
+  --bs-table-bg: #f8f9fb;
+  --bs-table-color: #64748b;
+}
+
+.table thead th {
+  padding: 0.625rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody th,
+.table tbody td {
+  padding: 0.875rem 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom-width: 0;
+}
+
+.table strong {
+  font-weight: 600;
+}
+
+.table .small {
+  font-size: inherit;
+}
+
+.table .badge.text-bg-success {
+  background-color: rgba(25, 135, 84, 0.08) !important;
+  color: #198754 !important;
+}
+
+.table .badge.text-bg-danger {
+  background-color: rgba(220, 53, 69, 0.08) !important;
+  color: #dc3545 !important;
+}
+
+.table .badge.text-bg-warning {
+  background-color: rgba(255, 193, 7, 0.15) !important;
+  color: #997404 !important;
+}
+
+@media (max-width: 575.98px) {
+  .table thead th {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .table tbody th,
+  .table tbody td {
+    padding: 0.75rem;
+  }
 }
 </style>

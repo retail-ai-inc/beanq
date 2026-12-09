@@ -1,20 +1,35 @@
 <template>
   <div class="database container-fluid">
-    <table class="table table-striped">
+    <header class="database-page-header">
+      <div>
+        <h5>Database</h5>
+        <p>Inspect collection documents, storage usage and index details.</p>
+      </div>
+      <span class="page-context">Infrastructure / MongoDB</span>
+    </header>
+    <section class="database-panel" aria-label="Database collections">
+      <div class="panel-heading">
+        <h6>Collections</h6>
+        <span>{{ list.length }} loaded</span>
+      </div>
+      <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 collection-table">
       <thead>
       <tr>
         <th scope="col">#</th>
         <th scope="col">Collection name</th>
-        <th scope="col">Documents</th>
-        <th scope="col">Storage size</th>
-        <th scope="col">Indexes</th>
-        <th scope="col">Index size</th>
-        <th scope="col">Shard</th>
+        <th scope="col" class="numeric-column">Documents</th>
+        <th scope="col" class="numeric-column">Storage size</th>
+        <th scope="col" class="numeric-column">Indexes</th>
+        <th scope="col" class="numeric-column">Index size</th>
+        <th scope="col" class="text-center">Shard</th>
       </tr>
       </thead>
       <tbody v-html="htmlR">
       </tbody>
     </table>
+      </div>
+    </section>
     <Btoast :id="toastId" ref="toastRef"></Btoast>
     <LoginModal :id="noticeId" ref="loginModal"/>
   </div>
@@ -74,14 +89,11 @@ function Html(data){
         <td>${ByteConvert(it.Value,2)}</td>
       </tr>`;
     })
-    html += `<tr>
-        <td></td>
-        <td></td>
-        <td></td>
-        <td></td>
-        <td></td>
-        <td colspan="2">
-          <table class="table">
+    html += `<tr class="index-detail-row">
+        <td colspan="7">
+          <div class="index-detail-panel">
+          <div class="index-detail-title">Index details</div>
+          <table class="table index-table">
             <thead class="table-light">
             <tr>
               <td style="font-weight: bold">Key</td>
@@ -92,6 +104,7 @@ function Html(data){
             `+nhtml+`
             </tbody>
           </table>
+          </div>
         </td>
       </tr>`;
   })
@@ -103,3 +116,197 @@ onMounted(async () => {
   htmlR.value = Html(list.value);
 })
 </script>
+
+<style scoped>
+.database {
+  padding: 0;
+}
+
+.database-page-header,
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.database-page-header {
+  margin-bottom: 1.5rem;
+}
+
+.database-page-header h5 {
+  margin: 0 0 0.375rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.database-page-header p {
+  margin: 0;
+  color: #6c757d;
+  font-size: 0.875rem;
+}
+
+.page-context {
+  padding: 0.375rem 0.625rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.database-panel {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow:
+    0 -1px 4px rgba(0, 0, 0, 0.025),
+    0 2px 4px rgba(0, 0, 0, 0.03),
+    0 0 2px rgba(0, 0, 0, 0.018);
+}
+
+.panel-heading {
+  flex-wrap: wrap;
+  padding: 1rem 1.25rem;
+}
+
+.panel-heading h6 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.panel-heading > span {
+  color: #6c757d;
+  font-size: 0.75rem;
+}
+
+.table-responsive {
+  border-radius: 0 0 calc(0.75rem - 1px) calc(0.75rem - 1px);
+}
+
+.database-panel :deep(.table) {
+  --bs-table-border-color: #edf0f3;
+  --bs-table-hover-bg: rgba(13, 110, 253, 0.035);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.database-panel :deep(.table thead) {
+  --bs-table-bg: #f8f9fb;
+  --bs-table-color: #64748b;
+}
+
+.database-panel :deep(.table thead > tr > *) {
+  padding: 0.625rem 1rem;
+  border-top: 1px solid #edf0f3;
+  font-size: 0.75rem;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+
+.database-panel :deep(.collection-table > tbody > tr > *) {
+  padding: 0.875rem 1rem;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.database-panel :deep(.collection-table > tbody > tr > th) {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.database-panel :deep(.collection-table > tbody > tr:not(.index-detail-row) > td:first-of-type) {
+  color: #334155;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.numeric-column,
+.database-panel :deep(.collection-table > tbody > tr:not(.index-detail-row) > :nth-child(n + 3):nth-child(-n + 6)) {
+  text-align: right;
+}
+
+.database-panel :deep(.collection-table > tbody > tr:not(.index-detail-row) > :last-child) {
+  text-align: center;
+}
+
+.database-panel :deep(.collection-table > tbody > tr:not(.index-detail-row) > :first-child) {
+  padding-left: 1.25rem;
+}
+
+.database-panel :deep(.collection-table > tbody > tr:not(.index-detail-row) > :last-child) {
+  padding-right: 1.25rem;
+}
+
+.database-panel :deep(.index-detail-row > td) {
+  padding: 0 1.25rem 1.25rem;
+  --bs-table-hover-bg: transparent;
+}
+
+.database-panel :deep(.index-detail-row:last-child > td) {
+  border-bottom-width: 0;
+}
+
+.database-panel :deep(.index-detail-panel) {
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  background: #f8f9fb;
+  overflow: hidden;
+}
+
+.database-panel :deep(.index-detail-title) {
+  padding: 0.625rem 0.875rem;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.database-panel :deep(.index-table) {
+  --bs-table-bg: transparent;
+  --bs-table-color: #475569;
+  font-size: 0.8125rem;
+}
+
+.database-panel :deep(.index-table thead > tr > *) {
+  padding: 0.5rem 0.875rem;
+}
+
+.database-panel :deep(.index-table tbody td) {
+  padding: 0.625rem 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.database-panel :deep(.index-table tr > :last-child) {
+  width: 25%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.database-panel :deep(.index-table tbody tr:last-child > *) {
+  border-bottom-width: 0;
+}
+
+.database-panel :deep(.bi-check) {
+  fill: #198754;
+}
+
+.database-panel :deep(.bi-x) {
+  fill: #b4545e;
+}
+
+@media (max-width: 575.98px) {
+  .database-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .panel-heading {
+    padding: 1rem;
+  }
+
+  .database-panel :deep(.index-detail-row > td) {
+    padding: 0 0.75rem 0.875rem;
+  }
+}
+</style>
