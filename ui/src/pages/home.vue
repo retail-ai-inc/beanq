@@ -35,7 +35,7 @@
     <!-- Primary KPIs (minimal set) -->
     <div class="row g-3 mb-3">
       <div class="col-6 col-md-4 col-xl-2" v-for="kpi in primaryKpis" :key="kpi.key">
-        <div class="card kpi-card h-100 border-0 shadow-sm" :class="kpi.tone">
+        <div class="card kpi-card h-100 queue-card" :class="kpi.tone">
           <div class="card-body py-3">
             <div class="kpi-label text-muted small">{{ kpi.label }}</div>
             <div class="kpi-value" :class="kpi.valueClass">
@@ -51,7 +51,7 @@
     </div>
 
     <!-- Main chart: produce / consume -->
-    <div class="card border-0 shadow-sm mb-3">
+    <div class="card queue-card mb-3">
       <div class="card-body p-2">
         <div class="chart-h">
           <v-chart class="chart" ref="line1" :option="queuedMessagesOption" autoresize />
@@ -60,7 +60,7 @@
     </div>
 
     <!-- Queue status -->
-    <div class="card border-0 shadow-sm mb-3">
+    <div class="card queue-card mb-3">
       <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <h6 class="mb-0">Queue Status</h6>
@@ -139,7 +139,7 @@
     <!-- DLQ + health -->
     <div class="row g-3 mb-3">
       <div class="col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card queue-card h-100">
           <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <h6 class="mb-0">Recent Dead Letters (DLQ)</h6>
@@ -172,7 +172,7 @@
         </div>
       </div>
       <div class="col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card queue-card h-100">
           <div class="card-body">
             <h6 class="mb-2">System Health</h6>
             <table class="table table-sm align-middle mb-0">
@@ -201,7 +201,7 @@
     </div>
 
     <!-- Advanced metrics -->
-    <div class="card border-0 shadow-sm mb-3">
+    <div class="card queue-card mb-3">
       <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <h6 class="mb-0">
@@ -217,7 +217,7 @@
         </div>
         <div class="row g-3 mb-3">
           <div class="col-6 col-md-4 col-xl-2" v-for="kpi in advancedMetricCards" :key="kpi.key">
-            <div class="card kpi-card h-100 border-0 shadow-sm metric-card" :class="kpi.tone">
+            <div class="card kpi-card h-100 queue-card metric-card" :class="kpi.tone">
               <div class="card-body py-3">
                 <div class="kpi-label text-muted small">{{ kpi.label }}</div>
                 <div class="kpi-value" :class="kpi.valueClass">{{ kpi.display }}</div>
@@ -317,7 +317,7 @@
     </div>
 
     <!-- Nodes / infrastructure (Pod CPU & memory) — collapsed -->
-    <div class="card border-0 shadow-sm mb-3">
+    <div class="card queue-card mb-3">
       <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center py-2">
         <button
           class="btn btn-link text-decoration-none text-dark p-0 fw-semibold"
@@ -960,9 +960,9 @@ async function loadMetrics() {
         : { text: "No latency samples in the selected window", left: "center", top: "middle", textStyle: { fontSize: 12, color: "#94a3b8", fontWeight: "normal" } },
       tooltip: { trigger: "axis" },
       legend: { data: ["P50", "P95", "P99"], top: 0 },
-      grid: { top: 36, left: 48, right: 16, bottom: 28, containLabel: true },
+      grid: { top: 36, left: 64, right: 16, bottom: 28, containLabel: true },
       xAxis: { type: "category", name: "", nameLocation: "middle", nameGap: 24, data: ["last 15m"], axisLine: { show: true, lineStyle: { color: "#cbd5e1" } }, axisTick: { show: true }, axisLabel: { color: "#94a3b8" } },
-      yAxis: { type: "value", name: "Latency (s)", nameLocation: "middle", nameGap: 42, min: 0, axisLine: { show: true, lineStyle: { color: "#cbd5e1" } }, axisTick: { show: true }, axisLabel: { formatter: (v) => v + " s" }, splitLine: { show: true, lineStyle: { color: "#f1f5f9" } } },
+      yAxis: { type: "value", name: "Latency (s)", nameLocation: "middle", nameGap: 30, nameTextStyle: { color: "#334155", fontSize: 13, fontWeight: 500 }, min: 0, axisLine: { show: true, lineStyle: { color: "#cbd5e1" } }, axisTick: { show: true }, axisLabel: { color: "#475569", fontSize: 12, margin: 10, formatter: (v) => v + " s" }, splitLine: { show: true, lineStyle: { color: "#f1f5f9" } } },
       series: [
         { name: "P50", type: "bar", data: [latency.p50 == null ? null : latency.p50] },
         { name: "P95", type: "bar", data: [latency.p95 == null ? null : latency.p95] },
@@ -1171,6 +1171,14 @@ onUnmounted(() => {
   border-radius: 50%;
   background: currentColor;
   display: inline-block;
+}
+
+.queue-card {
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  box-shadow:
+    0 -1px 4px rgba(0, 0, 0, 0.025),
+    0 2px 4px rgba(0, 0, 0, 0.03),
+    0 0 2px rgba(0, 0, 0, 0.018);
 }
 
 .kpi-card {
