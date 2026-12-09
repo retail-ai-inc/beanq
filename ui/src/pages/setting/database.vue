@@ -25,7 +25,46 @@
         <th scope="col" class="text-center">Shard</th>
       </tr>
       </thead>
-      <tbody v-html="htmlR">
+      <tbody>
+        <template v-for="(item, key) in list" :key="item.name">
+          <tr class="py-5 align-middle">
+            <th scope="row">{{ key + 1 }}</th>
+            <td>{{ item.name }}</td>
+            <td>{{ item.count }}</td>
+            <td>{{ formatBytes(item.storageSize, 2) }}</td>
+            <td>{{ item.indexes }}</td>
+            <td>{{ formatBytes(item.totalIndexSize, 2) }}</td>
+            <td>
+              <svg v-if="item.sharded" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="green" class="bi bi-check" viewBox="0 0 16 16">
+                <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425z"/>
+              </svg>
+              <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="red" class="bi bi-x" viewBox="0 0 16 16">
+                <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708"/>
+              </svg>
+            </td>
+          </tr>
+          <tr class="index-detail-row">
+            <td colspan="7">
+              <div class="index-detail-panel">
+                <div class="index-detail-title">Index details</div>
+                <table class="table index-table">
+                  <thead class="table-light">
+                    <tr>
+                      <td style="font-weight: bold">Key</td>
+                      <td style="font-weight: bold">Size</td>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="index in item.indexSizes" :key="index.Key">
+                      <td>{{ index.Key }}</td>
+                      <td>{{ formatBytes(index.Value, 2) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </td>
+          </tr>
+        </template>
       </tbody>
     </table>
       </div>
@@ -36,7 +75,7 @@
 </template>
 <script setup>
 
-import { ref,onMounted,onUnmounted } from "vue";
+import { ref,onMounted } from "vue";
 import Btoast from "../components/btoast.vue";
 import LoginModal from "../components/loginModal.vue";
 
@@ -44,6 +83,7 @@ const [toastId,toastRef] = [ref("toast-" + Math.random().toString(36)),ref("toas
 const [noticeId,loginModal] = [ref("configBackdrop"),ref("loginModal")];
 
 const list = ref([]);
+const formatBytes = ByteConvert;
 
 const getDetails = async () => {
   try{
@@ -59,62 +99,7 @@ const getDetails = async () => {
   }
 }
 
-const htmlR = ref('');
-function Html(data){
-  let html = '';
-  data.forEach((item, key) => {
-    html += `<tr key="${key}" class="py-5 align-middle">
-        <th>${key+1}</th>
-        <td>${item.name}</td>
-        <td>${item.count}</td>
-        <td>${ByteConvert(item.storageSize,2)}</td>
-        <td>${item.indexes}</td>
-        <td>${ByteConvert(item.totalIndexSize,2)}</td>`;
-    if(item.sharded){
-      html += `<td><svg  xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="green" class="bi bi-check" viewBox="0 0 16 16">
-            <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425z"/>
-          </svg></td>`;
-    }
-    if(!item.sharded){
-      html += `<td><svg  xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="red" class="bi bi-x" viewBox="0 0 16 16">
-            <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708"/>
-          </svg></td>`
-    }
-    html += `</tr>`;
-
-    let nhtml = '';
-    item.indexSizes.forEach((it,ik) => {
-      nhtml += `<tr>
-        <td>${it.Key}</td>
-        <td>${ByteConvert(it.Value,2)}</td>
-      </tr>`;
-    })
-    html += `<tr class="index-detail-row">
-        <td colspan="7">
-          <div class="index-detail-panel">
-          <div class="index-detail-title">Index details</div>
-          <table class="table index-table">
-            <thead class="table-light">
-            <tr>
-              <td style="font-weight: bold">Key</td>
-              <td style="font-weight: bold;">Size</td>
-            </tr>
-            </thead>
-            <tbody>
-            `+nhtml+`
-            </tbody>
-          </table>
-          </div>
-        </td>
-      </tr>`;
-  })
-  return html;
-}
-
-onMounted(async () => {
-  await getDetails();
-  htmlR.value = Html(list.value);
-})
+onMounted(getDetails);
 </script>
 
 <style scoped>
