@@ -339,42 +339,37 @@ function detailEvent(item){
 }
 
 const loading = ref(false);
+let loadingTimer = null;
 
-function initEventSource(url){
+const eventStream = sseApi.CreateScope();
+function initEventSource(url) {
+  data.sseEvent = eventStream.Connect(url, {
+    event: "event_log",
+    onEvent: (res) => {
+      let body =  JSON.parse(res.data);
 
-  if (data.sseEvent){
-    data.sseEvent.close();
-  }
-  data.sseEvent = sseApi.Init(url);
-  data.sseEvent.onopen = () =>{
-    console.log("handshake success");
-  }
-  data.sseEvent.onerror = (err)=>{
-    console.log(err.error);
-  }
-  data.sseEvent.addEventListener("event_log", async function(res){
-    let body =  JSON.parse(res.data);
+      if (body.code === "1004"){
+        loginModal.value.error(new Error(body.msg));
+          eventStream.Stop();
+          return
+        }
+        clearTimeout(loadingTimer);
+        loadingTimer = setTimeout(()=>{
+          loading.value = false;
+        },500);
+        let ndata = body.data.data || [];
+        ndata = ndata.map((item,index)=>{
+          return {
+            ...item,
+            auto_id:(data.page-1) * data.pageSize + index + 1
+          }
+        })
 
-	if (body.code === "1004"){
-	  loginModal.value.error(new Error(body.msg));
-      data.sseEvent.close();
-      return
-    }
-    setTimeout(()=>{
-      loading.value = false;
-    },500);
-    let ndata = body.data.data || [];
-    ndata = ndata.map((item,index)=>{
-      return {
-        ...item,
-        auto_id:(data.page-1) * data.pageSize + index + 1
-      }
-    })
-
-    data.eventLogs = ndata;
-    data.page =  body.data.cursor;
-    data.total = body.data.total;
-  })
+        data.eventLogs = ndata;
+        data.page =  body.data.cursor;
+        data.total = body.data.total;
+    },
+  });
 }
 
 onMounted(async()=>{
@@ -396,7 +391,8 @@ onMounted(async()=>{
 onUnmounted(()=>{
   Storage.SetItem("page",1);
   Storage.SetItem("pageSize",10);
-	data.sseEvent?.close();
+	eventStream.Stop();
+  clearTimeout(loadingTimer);
 })
 
 const {eventLogs,form,page,pageSize,total,cursor,detail,retryLabel,showRetryModal,deleteLabel,showDeleteModal,infoDetailLabel,showInfoDetail} = toRefs(data);

@@ -1,7 +1,6 @@
 package routers
 
 import (
-	"encoding/json"
 	"net/http"
 	"time"
 
@@ -46,10 +45,8 @@ func (t *Tenants) Add(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	tenant := bmongo.Tenants{}
-	if err := json.NewDecoder(r.Body).Decode(&tenant); err != nil {
-		res.Code = berror.InternalServerErrorCode
-		res.Msg = err.Error()
-		_ = res.Json(w, http.StatusInternalServerError)
+	if err := decodeJSONBody(w, r, &tenant, false); err != nil {
+		writeBadRequest(w, err)
 		return
 	}
 
@@ -101,10 +98,8 @@ func (t *Tenants) Edit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tenant := bmongo.Tenants{}
-	if err := json.NewDecoder(r.Body).Decode(&tenant); err != nil {
-		res.Code = berror.InternalServerErrorCode
-		res.Msg = err.Error()
-		_ = res.Json(w, http.StatusInternalServerError)
+	if err := decodeJSONBody(w, r, &tenant, false); err != nil {
+		writeBadRequest(w, err)
 		return
 	}
 	if err := t.mgo.TenantsEdit(r.Context(), id, &tenant); err != nil {

@@ -1019,8 +1019,8 @@ watch(
   }
 );
 
+const dashboardStream = sseApi.CreateScope();
 function sseConnect() {
-  if (sse.value) sse.value.close();
   // Each SSE session is a fresh snapshot for the selected duration. Do not
   // append points from a previous session to the new chart.
   queues.value = [];
@@ -1028,90 +1028,80 @@ function sseConnect() {
   livePending.value = 0;
   liveTotal.value = 0;
   sseUrl.value = `dashboard/stream?duration=${execTime.value}`;
-  sse.value = sseApi.Init(sseUrl.value);
-  sse.value.onopen = () => {
-    connOk.value = true;
-  };
-  sse.value.addEventListener("dashboard", function (res) {
-    // Some browsers do not reliably fire EventSource.onopen when the
-    // authenticated stream immediately emits its first event. Receiving a
-    // dashboard event is definitive proof that the SSE connection is healthy.
-    connOk.value = true;
-    const { code, msg, data } = JSON.parse(res.data);
-    if (code === "1004") {
-      loginModal.value.error(new Error(msg));
-      sse.value.close();
-      connOk.value = false;
-      return;
-    }
-    if (code === "1111" && msg === "DONE") {
-      // The stream sends the historical snapshot in the DONE event. Keep it
-      // in the same buffer as incremental samples before rendering; otherwise
-      // the chart is rebuilt from an empty array even though SSE has data.
-      if (Array.isArray(data)) queues.value.push(...data);
-      else if (data && typeof data === "object") queues.value.push(data);
-      if (queues.value.length > 1000) {
-        queues.value.splice(0, queues.value.length - 1000);
+  sse.value = dashboardStream.Connect(sseUrl.value, {
+    event: "dashboard",
+    onOpen: () => { connOk.value = true; },
+    onEvent: (res) => {
+      // Some browsers do not reliably fire EventSource.onopen when the
+      // authenticated stream immediately emits its first event. Receiving a
+      // dashboard event is definitive proof that the SSE connection is healthy.
+      connOk.value = true;
+      const { code, msg, data } = JSON.parse(res.data);
+      if (code === "1004") {
+        loginModal.value.error(new Error(msg));
+        dashboardStream.Stop();
+        connOk.value = false;
+        return;
       }
-      queuesCount.value = queues.value.length;
-      sse.value.close();
-      queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
-      lastUpdate.value = "Updated " + new Date().toLocaleTimeString();
-      setTimeout(sseConnect, 3000);
-      return;
-    }
-    if (data == null) {
-      queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
-    } else {
-      if (Array.isArray(data)) queues.value.push(...data);
-      else if (typeof data === "object") queues.value.push(data);
-      // Keep only the most recent 1000 samples in the chart window.
-      if (queues.value.length > 1000) {
-        queues.value.splice(0, queues.value.length - 1000);
+      if (code === "1111" && msg === "DONE") {
+        // The stream sends the historical snapshot in the DONE event. Keep it
+        // in the same buffer as incremental samples before rendering; otherwise
+        // the chart is rebuilt from an empty array even though SSE has data.
+        if (Array.isArray(data)) queues.value.push(...data);
+        else if (data && typeof data === "object") queues.value.push(data);
+        if (queues.value.length > 1000) {
+          queues.value.splice(0, queues.value.length - 1000);
+        }
+        queuesCount.value = queues.value.length;
+        dashboardStream.Close();
+        queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
+        lastUpdate.value = "Updated " + new Date().toLocaleTimeString();
+        dashboardStream.Retry(sseConnect, 3000);
+        return;
       }
-      queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
-    }
+      if (data == null) {
+        queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
+      } else {
+        if (Array.isArray(data)) queues.value.push(...data);
+        else if (typeof data === "object") queues.value.push(data);
+        // Keep only the most recent 1000 samples in the chart window.
+        if (queues.value.length > 1000) {
+          queues.value.splice(0, queues.value.length - 1000);
+        }
+        queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
+      }
+    },
+    onError: () => { connOk.value = false; dashboardStream.Retry(sseConnect, 1500); }
   });
-  sse.value.onerror = (err) => {
-    console.log(err);
-    connOk.value = false;
-    sse.value.close();
-    setTimeout(sseConnect, 1500);
-  };
 }
 
 let [ssePod] = [ref(null)];
+const podsStream = sseApi.CreateScope();
 function getPods() {
-  if (ssePod.value) ssePod.value.close();
-  ssePod.value = sseApi.Init(`dashboard/pods/stream`);
-  ssePod.value.onopen = () => {
-    console.log("pods connect success");
-  };
-  ssePod.value.addEventListener("pods", function (res) {
-    const { code, msg, data } = JSON.parse(res.data);
-    if (code === "1004") {
-      loginModal.value.error(new Error(msg));
-      sse.value?.close();
-      return;
-    }
-    pods.value = data
-      .map((item) => {
-        try {
-          return JSON.parse(item);
-        } catch (e) {
-          return undefined;
-        }
-      })
-      .filter(
-        (item) =>
-          item !== undefined && item !== null && item !== "" && Object.keys(item).length !== 0
-      );
+  ssePod.value = podsStream.Connect(`dashboard/pods/stream`, {
+    event: "pods",
+    onEvent: (res) => {
+      const { code, msg, data } = JSON.parse(res.data);
+      if (code === "1004") {
+        loginModal.value.error(new Error(msg));
+        podsStream.Stop();
+        return;
+      }
+      pods.value = data
+        .map((item) => {
+          try {
+            return JSON.parse(item);
+          } catch (e) {
+            return undefined;
+          }
+        })
+        .filter(
+          (item) =>
+            item !== undefined && item !== null && item !== "" && Object.keys(item).length !== 0
+        );
+    },
+    onError: () => { podsStream.Retry(getPods, 1500); }
   });
-  ssePod.value.onerror = (err) => {
-    console.log(err);
-    ssePod.value.close();
-    setTimeout(getPods, 1500);
-  };
 }
 
 onMounted(() => {
@@ -1133,8 +1123,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  if (sse.value) sse.value.close();
-  if (ssePod.value) ssePod.value.close();
+  dashboardStream.Stop();
+  podsStream.Stop();
   if (resizeObserver) resizeObserver.disconnect();
 });
 </script>

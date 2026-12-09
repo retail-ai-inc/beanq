@@ -173,30 +173,21 @@ let data = reactive({
 
 const useRe = useRouter();
 
-function redisSSEConnect(){
-
-    if(data.sse){
-      data.sse.close();
-    }
-	data.sse = sseApi.Init("redis/info/stream");
-    data.sse.onopen = () => {
-      console.log("success")
-    }
-    data.sse.addEventListener("redis_info",function (res) {
+const redisStream = sseApi.CreateScope();
+function redisSSEConnect() {
+  data.sse = redisStream.Connect("redis/info/stream", {
+    event: "redis_info",
+    onEvent: (res) => {
       let body = JSON.parse(res.data);
-	  if (body.code !== "0000"){
-		loginModal.value.error(new Error(body.msg));
-        data.sse.close();
-        return
-      }
-      Object.assign(data,body.data);
-    })
-    data.sse.onerror = (err)=>{
-      console.log("err",err);
-      data.sse.close();
-      setTimeout(redisSSEConnect,3000);
-    }
-
+      if (body.code !== "0000"){
+      loginModal.value.error(new Error(body.msg));
+          redisStream.Stop();
+          return
+        }
+        Object.assign(data,body.data);
+    },
+    onError: () => { redisStream.Retry(redisSSEConnect, 3000); }
+  });
 }
 
 onMounted(async ()=>{
@@ -210,7 +201,7 @@ onMounted(async ()=>{
 })
 
 onUnmounted(()=>{
-  data.sse.close();
+  redisStream.Stop();
 })
 
 const{commands,clients, stats,keyspace,memory,info} = toRefs(data);

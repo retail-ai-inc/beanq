@@ -53,31 +53,24 @@ const [loginId,loginModal] = [ref("staticBackdrop"),ref("loginModal")];
 
 const useRe = useRouter();
 
-function monitorSSEConnect(){
-  if(info.sseMonitor){
-    info.sseMonitor.close();
-  }
-	info.sseMonitor = sseApi.Init("redis/monitor/stream");
-  info.sseMonitor.onopen = () => {
-    console.log("success")
-  }
-  info.sseMonitor.addEventListener("redis_monitor",function (res) {
-    let body = JSON.parse(res.data);
-	if (body.code === "1004"){
-	  loginModal.value.error(new Error(body.msg));
-      info.sseMonitor.close();
-      return
-    }
+const monitorStream = sseApi.CreateScope();
+function monitorSSEConnect() {
+  info.sseMonitor = monitorStream.Connect("redis/monitor/stream", {
+    event: "redis_monitor",
+    onEvent: (res) => {
+      let body = JSON.parse(res.data);
+      if (body.code === "1004"){
+        loginModal.value.error(new Error(body.msg));
+          monitorStream.Stop();
+          return
+        }
 
-    info.commands.push(body.data);
-    let div = document.getElementById("monitor");
-    div.scrollTop = div.scrollHeight;
-  })
-  info.sseMonitor.onerror = (err)=>{
-    console.log(err);
-    info.sseMonitor.close();
-    setTimeout(monitorSSEConnect,3000);
-  }
+        info.commands.push(body.data);
+        let div = document.getElementById("monitor");
+        div.scrollTop = div.scrollHeight;
+    },
+    onError: () => { monitorStream.Retry(monitorSSEConnect, 3000); }
+  });
 }
 
 onMounted(async ()=>{
@@ -87,7 +80,7 @@ onMounted(async ()=>{
 })
 
 onUnmounted(()=>{
-  info.sseMonitor.close();
+  monitorStream.Stop();
   info.commands = [];
 })
 const {commands} = toRefs(info);

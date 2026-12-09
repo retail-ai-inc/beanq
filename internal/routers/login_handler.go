@@ -3,7 +3,6 @@ package routers
 import (
 	"crypto/rand"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -311,10 +310,8 @@ func (t *Login) TestNotify(w http.ResponseWriter, r *http.Request) {
 
 	defer r.Body.Close()
 
-	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
-		result.Code = berror.MissParameterCode
-		result.Msg = err.Error()
-		_ = result.Json(w, http.StatusBadRequest)
+	if err := decodeJSONBody(w, r, &data, false); err != nil {
+		writeBadRequest(w, err)
 		return
 	}
 

@@ -79,8 +79,24 @@ func AuthSSE(x *bmongo.BMongo, ui ui.Ui, name string) Middleware {
 				return
 			}
 
-			r = r.WithContext(context.WithValue(r.Context(), EventName{}, name))
-			next(w, r)
+			if token.ExpiresAt == nil {
+				writeSSEAuthError(w, flusher, result, name, berror.AuthExpireCode, errors.New("SSE requires a token expiration"))
+				return
+			}
+			authRequest := r
+			ctx, stop := watchSSEAuthorization(r.Context(), token.ExpiresAt.Time, 30*time.Second, func(ctx context.Context) error {
+				request := authRequest.WithContext(ctx)
+				if _, err := authenticate(request, ui); err != nil {
+					return err
+				}
+				return authorizeRole(request, x, ui, token.UserName)
+			})
+			defer stop()
+			r = r.WithContext(context.WithValue(ctx, EventName{}, name))
+			next(&sseAuthorizedWriter{ResponseWriter: w, ctx: ctx}, r)
+			if errors.Is(context.Cause(ctx), errSSEAuthorization) {
+				writeSSEAuthError(w, flusher, result, name, berror.AuthExpireCode, errors.New("session expired or permission revoked"))
+			}
 		}
 	}
 }
@@ -180,7 +196,7 @@ func authorizeRole(r *http.Request, mgo *bmongo.BMongo, ui ui.Ui, username strin
 }
 
 var routePermissions = map[string]int{
-	"GET /api/v1/dashboard": 1, "GET /api/v1/dashboard/stream": 1,
+	"GET /api/v1/dashboard": 1, "GET /api/v1/dashboard/stream": 1, "GET /api/v1/dashboard/pods/stream": 1,
 	"GET /api/v1/schedules": 2, "GET /api/v1/queues": 3, "GET /api/v1/queues/{id}/stream": 3,
 	"GET /api/v1/events": 5, "GET /api/v1/events/{id}": 5, "PATCH /api/v1/events/{id}": 6,
 	"DELETE /api/v1/events/{id}": 7, "POST /api/v1/events/{id}/retry": 8,
