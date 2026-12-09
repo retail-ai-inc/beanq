@@ -63,11 +63,11 @@ func main() {
 			return nil
 		},
 		DoError: func(ctx context.Context, err error) {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 		},
 	})
 	if err != nil {
-		logger.New().Error(err)
+		logger.Default().Error("operation failed", "error", err)
 	}
 
 	fmt.Println("sequence queue consumer started. Run the publisher in another terminal, then press Ctrl+C to stop.")

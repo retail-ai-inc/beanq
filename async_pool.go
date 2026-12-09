@@ -36,7 +36,7 @@ func newAsyncPool(poolSize int, options ...AsyncPoolOption) *asyncPool {
 	}
 
 	if err != nil {
-		logger.New().With("", err).Panic("goroutine pool error")
+		panic(err)
 	}
 
 	ap := &asyncPool{
@@ -93,5 +93,5 @@ var defaultCaptureException = func(ctx context.Context, err any) {
 		return
 	}
 
-	logger.New().Error(err)
+	logger.Default().ErrorContext(ctx, "async task failed", "error", err)
 }

@@ -468,7 +468,7 @@ func (t *BeanqConfig) validateMongo() error {
 func (t *BeanqConfig) ToJson() string {
 	bt, err := t.SafeJSON()
 	if err != nil {
-		logger.New().Error(err)
+		logger.Default().Error("config serialization failed", "error", err)
 		return ""
 	}
 	return string(bt)

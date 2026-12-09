@@ -2,7 +2,6 @@ package capture
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"time"
 
@@ -151,7 +150,7 @@ func (t *Catch) Then(err error) {
 	}
 	message := err.Error()
 	if !defaultAlertDispatcher.submit(func() { t.send(message) }) {
-		logger.New().Error(fmt.Errorf("BeanQ alert queue is full; dropping alert"))
+		logger.Default().Error("alert queue is full; dropping alert")
 	}
 }
 
@@ -168,7 +167,7 @@ func (t *Catch) send(message string) {
 			if host != "" && port != "" && user != "" {
 				client, clientErr := email.NewGoEmail(host, cast.ToInt(port), user, password)
 				if clientErr != nil {
-					logger.New().Error(clientErr)
+					logger.Default().ErrorContext(ctx, "SMTP client creation failed", "error", clientErr)
 				} else {
 					client.From(user)
 					client.Subject("BeanQ alert")
@@ -177,7 +176,7 @@ func (t *Catch) send(message string) {
 					if sendErr := client.SendContext(ctx); sendErr == nil {
 						continue
 					} else {
-						logger.New().Error(sendErr)
+						logger.Default().ErrorContext(ctx, "SMTP alert send failed", "error", sendErr)
 					}
 				}
 			}
@@ -186,7 +185,7 @@ func (t *Catch) send(message string) {
 			}
 			client, clientErr := email.NewSendGrid(t.config.Email.SendGrid.Key)
 			if clientErr != nil {
-				logger.New().Error(clientErr)
+				logger.Default().ErrorContext(ctx, "SendGrid client creation failed", "error", clientErr)
 				continue
 			}
 			client.From(t.config.Email.SendGrid.FromAddress)
@@ -195,7 +194,7 @@ func (t *Catch) send(message string) {
 			client.TextBody(message)
 			client.To(then.Value)
 			if sendErr := client.SendContext(ctx); sendErr != nil {
-				logger.New().Error(sendErr)
+				logger.Default().ErrorContext(ctx, "SendGrid alert send failed", "error", sendErr)
 			}
 		}
 		if then.Key == "slack" {
@@ -206,7 +205,7 @@ func (t *Catch) send(message string) {
 			client.Channel(then.Parameters.Channel)
 			client.Color(xslack.Danger)
 			if sendErr := client.Send(ctx, xslack.Field{Title: "Beanq Error", Value: message, Short: true}); sendErr != nil {
-				logger.New().Error(sendErr)
+				logger.Default().ErrorContext(ctx, "Slack alert send failed", "error", sendErr)
 			}
 		}
 	}

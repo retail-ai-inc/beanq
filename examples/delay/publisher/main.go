@@ -77,7 +77,7 @@ func pubDelayInfo() {
 		}
 		// continue
 		if err := pub.BQ().WithContext(ctx).Priority(float64(y)).PublishAtTime("delay-channel", "order-topic", b, delayT); err != nil {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 		}
 	}
 }

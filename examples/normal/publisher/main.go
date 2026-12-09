@@ -58,7 +58,7 @@ func pubMoreAndPriorityInfo() {
 		b, _ := json.Marshal(m)
 
 		if err := pub.BQ().WithContext(ctx).SetTimeToRun(20*time.Second, 10*time.Second, 15*time.Second).Retry(20).Publish("default-channel", "default-topic", b); err != nil {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 		}
 	}
 }

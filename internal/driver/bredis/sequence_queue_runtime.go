@@ -228,10 +228,10 @@ func classifySequenceQueueStoreCode(code string) sequenceQueueStoreState {
 func (r *sequenceQueueRuntime) recordStoreState(operation string, token sequenceQueueToken, code string, state sequenceQueueStoreState) {
 	err := fmt.Errorf("sequence queue %s token %s order key %s returned %s (state=%s)", operation, token.SchedulerID, token.OrderKey, code, state)
 	if state == sequenceQueueStoreStaleOrCleaned {
-		logger.New().Info(err)
+		logger.Default().Info("sequence queue state changed", "operation", operation, "token", token.SchedulerID, "order_key", token.OrderKey, "code", code, "state", state.String())
 		return
 	}
-	logger.New().Error(err)
+	logger.Default().Error("sequence queue store failed", "operation", operation, "token", token.SchedulerID, "order_key", token.OrderKey, "code", code, "state", state.String(), "error", err)
 }
 
 func (s sequenceQueueStoreState) String() string {

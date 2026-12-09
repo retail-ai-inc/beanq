@@ -82,12 +82,12 @@ func InitWorkflow(beanqConfig *BeanqConfig) {
 	workflowOnce.Do(func() {
 		resolved, err := beanqConfig.Resolve()
 		if err != nil {
-			logger.New().Panic("new redis workflow client err:", err)
+			panic(err)
 		}
 		workflowClient, workflowErr = bredis.NewRedisClient(context.Background(), resolved.redisClientOptions())
 
 		if workflowErr != nil {
-			logger.New().Panic("new redis workflow client err:", workflowErr)
+			panic(workflowErr)
 		}
 		workflowRedisConfig = &beanqConfig.Redis
 		workflowConfig.Collection = struct {
@@ -263,7 +263,7 @@ func (w *Workflow) Run() (err error) {
 		}
 		defer func() {
 			if _, err := w.wfMux.UnlockContext(w.ctx); err != nil {
-				logger.New().Error(err)
+				logger.Default().ErrorContext(w.ctx, "workflow unlock failed", "error", err)
 			}
 		}()
 	}
@@ -337,8 +337,7 @@ func (w *Workflow) executor(branch *TransBranch, op string) (err error) {
 	defer func() {
 		if e := recover(); e != nil || err != nil {
 			if err == nil {
-				logger.New().Panic(fmt.Sprintf("%v\n%s", e, string(debug.Stack())))
-				err = fmt.Errorf("%v", e)
+				panic(fmt.Sprintf("%v\n%s", e, debug.Stack()))
 			}
 		}
 	}()
@@ -667,7 +666,7 @@ func NewWorkflowRecord() *WorkflowRecord {
 				if err == nil {
 					return
 				}
-				logger.New().Error(err)
+				logger.Default().Error("workflow record failed", "error", err)
 			},
 			asyncPool: newAsyncPool(-1),
 		}
@@ -717,7 +716,7 @@ func (w *WorkflowRecord) Write(ctx context.Context, data any) {
 
 func (w *WorkflowRecord) SyncWrite(ctx context.Context, data any) error {
 	if !w.on || w.mongoCollection == nil {
-		logger.New().Info(fmt.Sprintf("workflow record data: %+v", data))
+		logger.Default().Info("workflow record", "data", data)
 		return nil
 	}
 

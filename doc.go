@@ -20,7 +20,7 @@ Consuming messages from Beanq can be done by creating an instance of a Consumer 
 
 		config, err := beanq.NewConfig("./", "json", "env")
 		if err != nil {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 			return
 		}
 		consumer := beanq.New(config)
@@ -29,19 +29,19 @@ Consuming messages from Beanq can be done by creating an instance of a Consumer 
 		ctx := context.Background()
 		_, err = consumer.BQ().WithContext(ctx).Subscribe(channel, topic, beanq.DefaultHandle{
 			DoHandle: func(ctx context.Context, message *beanq.Message) error {
-				logger.New().With("default-channel", "default-topic").Info(message.Payload)
+				logger.Default().With("channel", "default-channel", "topic", "default-topic").Info("message received", "payload", message.Payload)
 				return nil
 			},
 			DoCancel: func(ctx context.Context, message *beanq.Message) error {
 				return nil
 			},
 			DoError: func(ctx context.Context, err error) {
-				logger.New().Error(err)
+				logger.Default().Error("operation failed", "error", err)
 
 			},
 		})
 		if err != nil {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 		}
 		// begin to consume information
 		consumer.Wait(ctx)
@@ -82,7 +82,7 @@ Producing messages can be done by creating an instance of a Producer.
 
 		config, err := beanq.NewConfig("./", "json", "env")
 		if err != nil {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 			return
 		}
 		pub := beanq.New(config)
@@ -90,7 +90,7 @@ Producing messages can be done by creating an instance of a Producer.
 		b := []byte(`{"msg":"publish testing"}`)
 
 		if err := pub.BQ().WithContext(context.Background()).Publish(channel, topic, b); err != nil {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 		}
 
 	}
@@ -115,7 +115,7 @@ Use the SubscribeToDelay function to consume delayed messages
 
 		config, err := beanq.NewConfig("./", "json", "env")
 		if err != nil {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 			return
 		}
 		ctx := context.Background()
@@ -124,18 +124,18 @@ Use the SubscribeToDelay function to consume delayed messages
 		// register delay consumer
 		_, err = csm.BQ().WithContext(ctx).SubscribeToDelay(channel, topic, beanq.DefaultHandle{
 			DoHandle: func(ctx context.Context, message *beanq.Message) error {
-				logger.New().With("delay-channel", "delay-topic").Info(message.Payload)
+				logger.Default().With("channel", "delay-channel", "topic", "delay-topic").Info("message received", "payload", message.Payload)
 				return nil
 			},
 			DoCancel: func(ctx context.Context, message *beanq.Message) error {
 				return nil
 			},
 			DoError: func(ctx context.Context, err error) {
-				logger.New().Error(err)
+				logger.Default().Error("operation failed", "error", err)
 			},
 		})
 		if err != nil {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 		}
 
 		csm.Wait(ctx)
@@ -161,7 +161,7 @@ Publish delayed messages, taking execution time and priority as examples
 	func main() {
 		config, err := beanq.NewConfig("./", "json", "env")
 		if err != nil {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 			return
 		}
 		pub := beanq.New(config)
@@ -190,7 +190,7 @@ Publish delayed messages, taking execution time and priority as examples
 			}
 
 			if err := pub.BQ().WithContext(ctx).Priority(float64(y)).PublishAtTime("delay-channel", "order-topic", b, delayT); err != nil {
-				logger.New().Error(err)
+				logger.Default().Error("operation failed", "error", err)
 			}
 		}
 	}
@@ -225,7 +225,7 @@ How Workflow Works
 
 		config, err := beanq.NewConfig("./", "json", "env")
 		if err != nil {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 			return
 		}
 		csm := beanq.New(config)
@@ -283,7 +283,7 @@ How Workflow Works
 		}))
 
 		if berr != nil {
-			logger.New().Error(berr)
+			logger.Default().Error("operation failed", "error", berr)
 		}
 	}
 

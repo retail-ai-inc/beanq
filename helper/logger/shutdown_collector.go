@@ -44,7 +44,7 @@ func LogRuntimeError(ctx context.Context, err error) {
 		c.Add(err)
 		return
 	}
-	New().Error(err)
+	Default().ErrorContext(ctx, "runtime operation failed", "error", err)
 }
 
 func (c *ShutdownErrorCollector) Add(err error) {
@@ -81,11 +81,7 @@ func (c *ShutdownErrorCollector) Flush() {
 	c.mu.Unlock()
 	sort.Slice(items, func(i, j int) bool { return items[i].key < items[j].key })
 	for _, item := range items {
-		if item.count > 1 {
-			New().Errorf("%s (repeated %d times)", item.err, item.count)
-		} else {
-			New().Error(item.err)
-		}
+		Default().Error("shutdown operation failed", "error", item.err, "count", item.count)
 	}
 }
 

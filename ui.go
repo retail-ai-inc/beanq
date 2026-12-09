@@ -73,7 +73,7 @@ func (c *Client) serveHTTP(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	logger.New().Info("Beanq UI Start on port", addr)
+	logger.Default().Info("UI started", "addr", addr)
 
 	reporterCtx, stopReporter := context.WithCancel(ctx)
 	defer stopReporter()
@@ -94,7 +94,7 @@ func (c *Client) startUIQueueReporter(ctx context.Context) {
 func runUIQueueReporter(ctx context.Context, admin adminReporter, interval time.Duration) {
 	report := func() {
 		if err := admin.QueueMessage(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			logger.New().Error(err)
+			logger.Default().ErrorContext(ctx, "queue report failed", "error", err)
 		}
 	}
 
@@ -158,7 +158,7 @@ func (c *Client) workflowMongoCollection(ctx context.Context) (*mongo.Collection
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), c.gracefulShutdownTimeout())
 		defer cancel()
 		if err := client.Disconnect(shutdownCtx); err != nil {
-			logger.New().Error(err)
+			logger.Default().ErrorContext(shutdownCtx, "UI mongo disconnect failed", "error", err)
 		}
 	}
 
@@ -199,22 +199,22 @@ func runUIServer(ctx context.Context, server *http.Server, shutdownTimeout time.
 	case <-nctx.Done():
 	}
 
-	logger.New().Info("Prepare to shut down")
+	logger.Default().Info("Prepare to shut down")
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer shutdownCancel()
 
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		if isUIShutdownTimeout(err) {
-			logger.New().Warn("Graceful shutdown timed out; closing server")
+			logger.Default().Warn("Graceful shutdown timed out; closing server")
 			if closeErr := server.Close(); closeErr != nil && !errors.Is(closeErr, http.ErrServerClosed) {
 				return fmt.Errorf("force close UI server: %w", closeErr)
 			}
-			logger.New().Info("Server stopped")
+			logger.Default().Info("Server stopped")
 			return nil
 		}
 		return fmt.Errorf("shut down UI server: %w", err)
 	}
-	logger.New().Info("Server stopped")
+	logger.Default().Info("Server stopped")
 	return nil
 }
 

@@ -50,18 +50,18 @@ func main() {
 
 	_, err := csm.BQ().WithContext(ctx).SubscribeToDelay("delay-channel", "order-topic", beanq.DefaultHandle{
 		DoHandle: func(ctx context.Context, message *beanq.Message) error {
-			logger.New().With("delay-channel", "delay-topic--------").Info(message.Payload)
+			logger.Default().With("channel", "delay-channel", "topic", "delay-topic--------").Info("message received", "payload", message.Payload)
 			return nil
 		},
 		DoCancel: func(ctx context.Context, message *beanq.Message) error {
 			return nil
 		},
 		DoError: func(ctx context.Context, err error) {
-			logger.New().Error(err)
+			logger.Default().Error("operation failed", "error", err)
 		},
 	})
 	if err != nil {
-		logger.New().Error(err)
+		logger.Default().Error("operation failed", "error", err)
 	}
 
 	csm.Wait(ctx)
