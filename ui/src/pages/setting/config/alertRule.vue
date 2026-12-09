@@ -155,7 +155,7 @@
 
         </div>
       </div>
-      <button type="button" class="btn btn-success m-3" @click="onTestNotify" style="margin-top: 2rem;">Send Test Notification</button>
+      <button v-if="canTestNotify()" type="button" class="btn btn-success m-3" @click="onTestNotify" style="margin-top: 2rem;">Send Test Notification</button>
     </div>
     <Btoast :id="toastId" ref="toastRef"></Btoast>
   </div>
@@ -211,6 +211,7 @@ onMounted(async()=>{
   await channels();
 })
 
+const canTestNotify = () => roleApi.HasPermission(31);
 const onTestNotify = async()=>{
   emit('onTestNotify',rules.value.then);
 }

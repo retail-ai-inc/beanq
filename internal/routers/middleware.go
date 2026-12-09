@@ -45,7 +45,11 @@ func HeaderRule() Middleware {
 	}
 }
 
-func AuthSSE(x *bmongo.BMongo, ui ui.Ui, name string) Middleware {
+func AuthSSE(x authorizationStore, ui ui.Ui, name string) Middleware {
+	return authSSE(x, ui, name, 30*time.Second)
+}
+
+func authSSE(x authorizationStore, ui ui.Ui, name string, recheckInterval time.Duration) Middleware {
 	return func(next HandleFunc) HandleFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			flusher, ok := w.(http.Flusher)
@@ -66,8 +70,13 @@ func AuthSSE(x *bmongo.BMongo, ui ui.Ui, name string) Middleware {
 				writeSSEAuthError(w, flusher, result, name, berror.AuthExpireCode, err)
 				return
 			}
-			if err := authorizeRole(r, x, ui, token.UserName); err != nil {
-				writeSSEAuthError(w, flusher, result, name, berror.AuthExpireCode, err)
+			actor, err := authorizeRequest(r, x, ui, token.UserName)
+			if err != nil {
+				code := berror.AuthExpireCode
+				if accessErrorStatus(err) == http.StatusServiceUnavailable {
+					code = berror.InternalServerErrorCode
+				}
+				writeSSEAuthError(w, flusher, result, name, code, err)
 				return
 			}
 			if err := auditOperation(r, x, token.UserName); err != nil {
@@ -84,14 +93,17 @@ func AuthSSE(x *bmongo.BMongo, ui ui.Ui, name string) Middleware {
 				return
 			}
 			authRequest := r
-			ctx, stop := watchSSEAuthorization(r.Context(), token.ExpiresAt.Time, 30*time.Second, func(ctx context.Context) error {
+			ctx, stop := watchSSEAuthorization(r.Context(), token.ExpiresAt.Time, recheckInterval, func(ctx context.Context) error {
 				request := authRequest.WithContext(ctx)
 				if _, err := authenticate(request, ui); err != nil {
 					return err
 				}
-				return authorizeRole(request, x, ui, token.UserName)
+				_, err := authorizeRequest(request, x, ui, token.UserName)
+				return err
 			})
 			defer stop()
+			ctx = context.WithValue(ctx, principalKey{}, actor)
+			ctx = context.WithValue(ctx, UserName, token.UserName)
 			r = r.WithContext(context.WithValue(ctx, EventName{}, name))
 			next(&sseAuthorizedWriter{ResponseWriter: w, ctx: ctx}, r)
 			if errors.Is(context.Cause(ctx), errSSEAuthorization) {
@@ -109,7 +121,7 @@ type contextKey struct{}
 
 var UserName = &contextKey{}
 
-func Auth(x *bmongo.BMongo, ui ui.Ui) Middleware {
+func Auth(x authorizationStore, ui ui.Ui) Middleware {
 	return func(next HandleFunc) HandleFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			result, cancelr := response.Get()
@@ -122,10 +134,11 @@ func Auth(x *bmongo.BMongo, ui ui.Ui) Middleware {
 				_ = result.Json(w, http.StatusUnauthorized)
 				return
 			}
-			if err := authorizeRole(r, x, ui, token.UserName); err != nil {
-				result.Code = berror.AuthExpireCode
+			actor, err := authorizeRequest(r, x, ui, token.UserName)
+			if err != nil {
+				result.Code = accessErrorCode(err)
 				result.Msg = err.Error()
-				_ = result.Json(w, http.StatusForbidden)
+				_ = result.Json(w, accessErrorStatus(err))
 				return
 			}
 			if err := auditOperation(r, x, token.UserName); err != nil {
@@ -136,6 +149,7 @@ func Auth(x *bmongo.BMongo, ui ui.Ui) Middleware {
 			}
 
 			ctx := context.WithValue(r.Context(), UserName, token.UserName)
+			ctx = context.WithValue(ctx, principalKey{}, actor)
 			next(w, r.WithContext(ctx))
 		}
 	}
@@ -149,6 +163,9 @@ func authenticate(r *http.Request, ui ui.Ui) (*bjwt.Claim, error) {
 	token, err := bjwt.ParseHsToken(auth, []byte(ui.JwtKey))
 	if err != nil {
 		return nil, err
+	}
+	if token.UserName == "" {
+		return nil, errors.New("missing token subject")
 	}
 	if token.UserName != ui.Root.UserName {
 		if _, err := mail.ParseEmail(token.UserName); err != nil {
@@ -181,47 +198,7 @@ func authToken(r *http.Request) (string, error) {
 	return "", errors.New("missing authorization token")
 }
 
-func authorizeRole(r *http.Request, mgo *bmongo.BMongo, ui ui.Ui, username string) error {
-	if username == ui.Root.UserName {
-		return nil
-	}
-	roleID := permissionForRequest(r)
-	if roleID == 0 {
-		return nil
-	}
-	if mgo == nil {
-		return errors.New("mongo is not configured")
-	}
-	return mgo.CheckRole(r.Context(), username, roleID)
-}
-
-var routePermissions = map[string]int{
-	"GET /api/v1/dashboard": 1, "GET /api/v1/dashboard/stream": 1, "GET /api/v1/dashboard/pods/stream": 1,
-	"GET /api/v1/schedules": 2, "GET /api/v1/queues": 3, "GET /api/v1/queues/{id}/stream": 3,
-	"GET /api/v1/events": 5, "GET /api/v1/events/{id}": 5, "PATCH /api/v1/events/{id}": 6,
-	"DELETE /api/v1/events/{id}": 7, "POST /api/v1/events/{id}/retry": 8,
-	"GET /api/v1/dead-letters": 9, "DELETE /api/v1/dead-letters/{id}": 11, "POST /api/v1/dead-letters/{id}/retry": 12,
-	"GET /api/v1/workflows": 13, "DELETE /api/v1/workflows/{id}": 15,
-	"GET /api/v1/redis/info/stream": 18, "GET /api/v1/redis/monitor/stream": 19,
-	"GET /api/v1/operation-logs": 21, "DELETE /api/v1/operation-logs/{id}": 30,
-	"GET /api/v1/workflow-logs": 13,
-	"GET /api/v1/users":         22, "POST /api/v1/users": 23, "DELETE /api/v1/users/{id}": 24, "PATCH /api/v1/users/{id}": 25,
-	"GET /api/v1/roles": 26, "POST /api/v1/roles": 27, "DELETE /api/v1/roles/{id}": 28, "PATCH /api/v1/roles/{id}": 29,
-	"GET /api/v1/config": 31, "PUT /api/v1/config": 31,
-	"GET /api/v1/tenants": 34, "GET /api/v1/tenants/{id}": 34, "POST /api/v1/tenants": 36,
-	"PATCH /api/v1/tenants/{id}": 37, "DELETE /api/v1/tenants/{id}": 38,
-	"GET /api/v1/mongo": 35,
-}
-
-func permissionForRequest(r *http.Request) int {
-	pattern := r.Pattern
-	if pattern == "" {
-		pattern = r.Method + " " + r.URL.Path
-	}
-	return routePermissions[pattern]
-}
-
-func auditOperation(r *http.Request, mgo *bmongo.BMongo, username string) error {
+func auditOperation(r *http.Request, mgo authorizationStore, username string) error {
 	if mgo == nil {
 		return nil
 	}

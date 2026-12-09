@@ -26,6 +26,8 @@
     "retry": "Retry",
     "dlqLog": "DLQ Log",
     "workflowLog": "Workflow Log",
+    "redisKeys": "Keys",
+    "redisLogs": "Redis Logs",
     "redis": "Redis",
     "info": "Info",
     "command": "Command",

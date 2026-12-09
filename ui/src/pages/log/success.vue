@@ -33,8 +33,8 @@
                             Actions
                           </button>
                           <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" @click="options('delete',item.key)">Delete</a></li>
-                            <li><a class="dropdown-item" @click="options('retry',item.key)">Retry</a></li>
+                            <li v-if="canDeleteLogs()"><a class="dropdown-item" @click="options('delete',item.key)">Delete</a></li>
+                            <li v-if="canRetryLogs()"><a class="dropdown-item" @click="options('retry',item.key)">Retry</a></li>
                             <li><a class="dropdown-item" @click="options('archive',item.key)">Archive</a></li>
                           </ul>
                         </div>
@@ -56,6 +56,9 @@
 import { reactive,toRefs,onMounted,onUnmounted } from "vue";
 import { useRouter } from 'vueRouter';
 import Pagination from "../components/pagination.vue";
+
+const canDeleteLogs = () => roleApi.HasPermission(42);
+const canRetryLogs = () => roleApi.HasPermission(43);
 
 let pageSize = 10;
 let data = reactive({

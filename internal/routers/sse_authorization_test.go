@@ -91,8 +91,9 @@ func TestAuthSSEEndsHandlerAndEmitsAuthError(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/events", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/v1/events", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
+	req = req.WithContext(context.WithValue(req.Context(), policyKey{}, accessPolicy{mode: accessPermission, permission: PermissionEventRead}))
 	recorder := httptest.NewRecorder()
 	AuthSSE(nil, config, "event_log")(func(w http.ResponseWriter, r *http.Request) {
 		deadline, ok := r.Context().Deadline()
@@ -118,8 +119,9 @@ func TestAuthSSERejectsMissingExpiration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/events", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/v1/events", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
+	req = req.WithContext(context.WithValue(req.Context(), policyKey{}, accessPolicy{mode: accessPermission, permission: PermissionEventRead}))
 	recorder := httptest.NewRecorder()
 	AuthSSE(nil, config, "event_log")(func(http.ResponseWriter, *http.Request) { t.Error("handler called without expiry") })(recorder, req)
 	if !strings.Contains(recorder.Body.String(), "1004") {

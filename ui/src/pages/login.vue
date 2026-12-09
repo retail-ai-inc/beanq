@@ -94,7 +94,7 @@ const getConfig = async ()=>{
 
 const showGoogleLogin = ref(false);
 const allowGoogle = async (data)=>{
-    showGoogleLogin.value = (!!data?.clientId) && (!!data?.clientSecret);
+    showGoogleLogin.value = data?.enabled === true;
 }
 
 const googleReCaptcha = ref({
@@ -118,7 +118,11 @@ onMounted(async ()=>{
 	rememberLoginRedirect(redirect);
 
 	if (authenticated === "1"){
-	await Storage.SetItem("authenticated","1");
+    try { await roleApi.RefreshSession(); } catch (error) {
+      msg.value = error.response?.data?.msg || error.message;
+      return;
+    }
+    Storage.SetItem("authenticated","1");
     useRe.replace(takeLoginRedirect(redirect));
     return;
   }
@@ -191,11 +195,13 @@ async function login(username,password,expiredTimeBool, recaptchaToken){
   try{
     let res = await loginApi.Login(username,password,expiredTimeBool, recaptchaToken);
 	Storage.SetItem("authenticated","1");
-    Storage.SetItem("roles",res.roles);
+    roleApi.SetSession(res);
     Storage.SetItem("nodeId",res.nodeId);
 
-    let nodesRes = await dashboardApi.Nodes();
-    Storage.SetItem("nodes",nodesRes);
+    if (roleApi.HasPermission(18)) {
+      const nodesRes = await dashboardApi.Nodes();
+      Storage.SetItem("nodes", JSON.stringify(nodesRes));
+    }
 
     setTimeout(()=>{
       useRe.replace(takeLoginRedirect(useRe.currentRoute.value.query.redirect));

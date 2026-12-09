@@ -1,6 +1,7 @@
 package routers
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -23,7 +24,7 @@ func TestJSONHandlersRejectOversizedBodies(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(tc.body))
+			request := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", strings.NewReader(tc.body))
 			request.SetPathValue("id", "tenant-id")
 			// Exercise chunked/unknown-length bodies as well as Content-Length bodies.
 			request.ContentLength = -1
@@ -49,7 +50,7 @@ func TestDecodeJSONBodyBoundaryAndTrailingData(t *testing.T) {
 				Value string `json:"value"`
 			}
 			recorder := httptest.NewRecorder()
-			err := decodeJSON(recorder, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(tc.body)), &input)
+			err := decodeJSON(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", strings.NewReader(tc.body)), &input)
 			if tc.tooLarge {
 				if err == nil {
 					t.Fatal("oversized body accepted")
@@ -67,7 +68,7 @@ func TestDecodeJSONBodyBoundaryAndTrailingData(t *testing.T) {
 
 func TestLimitedJSONPreservesLegacyUnknownFields(t *testing.T) {
 	var input struct{ Value string }
-	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"Value":"ok","legacyField":true}`))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", strings.NewReader(`{"Value":"ok","legacyField":true}`))
 	if err := decodeJSONBody(httptest.NewRecorder(), req, &input, false); err != nil {
 		t.Fatal(err)
 	}

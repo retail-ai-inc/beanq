@@ -14,7 +14,7 @@
               </button>
               <ul class="dropdown-menu dropdown-menu-color">
                 <li v-for="(val,ind) in item.children" :key="ind">
-                  <router-link :to="val.to" v-if="hasRoles.includes(val.id)" class="dropdown-item" :class="route === val.to ? 'active' : ''">
+                  <router-link :to="val.to" v-if="val.to && hasRoles.includes(val.id)" class="dropdown-item" :class="route === val.to ? 'active' : ''">
                     {{$t(val.mark)}}
                   </router-link>
                 </li>
@@ -113,17 +113,14 @@ onMounted(async () => {
 
   i18n.global.locale.value = langTag.value;
 
-  let roles = await Storage.GetItem("roles");
-
-  if(_.isEmpty(roles)){
-
-    let navs = roleApi.TileTree(nav.value);
-    for(let i = 0;i<navs.length;i++){
-      hasRoles.value.push(navs[i].id);
-    }
-  }else{
-
-    hasRoles.value = roles;
+  try {
+    const session = await roleApi.RefreshSession();
+    hasRoles.value = session.isRoot
+      ? roleApi.TileTree(nav.value).map(item => item.id)
+      : roleApi.Permissions();
+  } catch (error) {
+    hasRoles.value = [];
+    console.warn("Unable to load session permissions", error);
   }
 
   expand();

@@ -130,7 +130,7 @@ func (t *Login) Login(w http.ResponseWriter, r *http.Request) {
 	nodeId := client.NodeId(r.Context())
 
 	setAuthCookie(w, r, token, claim.ExpiresAt.Time)
-	result.Data = map[string]any{"account": username, "roles": user.Roles, "nodeId": nodeId}
+	result.Data = map[string]any{"account": username, "roles": user.Roles, "nodeId": nodeId, "isRoot": username == t.ui.Root.UserName}
 	_ = result.Json(w, http.StatusOK)
 }
 
@@ -282,18 +282,11 @@ func (t *Login) LoginAllowGoogle(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		res.Code = berror.InternalServerErrorCode
-		res.Msg = err.Error()
+		res.Msg = "unable to load login configuration"
 		_ = res.Json(w, http.StatusInternalServerError)
 		return
 	}
-	data := map[string]any{
-		"google": config.Google,
-		"googleReCAPTCHA": map[string]any{
-			"active":  config.GoogleReCAPTCHA.Active,
-			"siteKey": config.GoogleReCAPTCHA.SiteKey,
-		},
-	}
-	res.Data = data
+	res.Data = publicLoginConfig(config)
 	_ = res.Json(w, http.StatusOK)
 }
 
