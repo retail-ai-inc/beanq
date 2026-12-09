@@ -1,17 +1,42 @@
 <template>
   <div class="redis-monitor container-fluid">
-    <div class="row mb-4">
-      <div class="col">
-        <h5 class="card-title">List of Redis Monitor Info</h5>
+    <header class="monitor-page-header">
+      <div>
+        <h5>Redis Monitor</h5>
+        <p>Inspect Redis commands as they arrive from the monitor stream.</p>
       </div>
-    </div>
-    <ul class="list-group list-group-flush" id="monitor" style="height: 500px;overflow-y: scroll;background-color: #333">
-      <li v-for="(v,k) in commands " :key="k" class="list-group-item" style="background-color: #333;color:#f5f5f5">{{v}}</li>
-    </ul>
+      <span class="page-context">Infrastructure / Monitor</span>
+    </header>
+
+    <section class="monitor-panel" aria-labelledby="monitor-title">
+      <header class="monitor-panel-header">
+        <div>
+          <h6 id="monitor-title">Command stream</h6>
+          <p>Raw command output in arrival order</p>
+        </div>
+        <span class="command-count">{{ commands.length }} <span>received</span></span>
+      </header>
+      <ul class="monitor-output" id="monitor" tabindex="0" aria-label="Redis monitor output">
+        <li v-if="commands.length === 0" class="monitor-empty">
+          <span class="empty-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m5 8 4 4-4 4M12 16h7"/>
+              <rect x="2" y="3" width="20" height="18" rx="3"/>
+            </svg>
+          </span>
+          <span class="empty-title">Waiting for monitor output</span>
+          <span class="empty-description">Commands will appear here as they are received.</span>
+        </li>
+        <li v-for="(v,k) in commands " :key="k" class="command-row"><code class="command-text">{{v}}</code></li>
+      </ul>
+      <footer class="monitor-panel-footer">
+        <span>Command output</span>
+        <span>Auto-scrolls as commands arrive</span>
+      </footer>
+    </section>
     <LoginModal :id="loginId" ref="loginModal"/>
   </div>
 </template>
-
 
 <script setup>
 
@@ -28,31 +53,24 @@ const [loginId,loginModal] = [ref("staticBackdrop"),ref("loginModal")];
 
 const useRe = useRouter();
 
-function monitorSSEConnect(){
-  if(info.sseMonitor){
-    info.sseMonitor.close();
-  }
-	info.sseMonitor = sseApi.Init("redis/monitor/stream");
-  info.sseMonitor.onopen = () => {
-    console.log("success")
-  }
-  info.sseMonitor.addEventListener("redis_monitor",function (res) {
-    let body = JSON.parse(res.data);
-	if (body.code === "1004"){
-	  loginModal.value.error(new Error(body.msg));
-      info.sseMonitor.close();
-      return
-    }
+const monitorStream = sseApi.CreateScope();
+function monitorSSEConnect() {
+  info.sseMonitor = monitorStream.Connect("redis/monitor/stream", {
+    event: "redis_monitor",
+    onEvent: (res) => {
+      let body = JSON.parse(res.data);
+      if (body.code === "1004"){
+        loginModal.value.error(new Error(body.msg));
+          monitorStream.Stop();
+          return
+        }
 
-    info.commands.push(body.data);
-    let div = document.getElementById("monitor");
-    div.scrollTop = div.scrollHeight;
-  })
-  info.sseMonitor.onerror = (err)=>{
-    console.log(err);
-    info.sseMonitor.close();
-    setTimeout(monitorSSEConnect,3000);
-  }
+        info.commands.push(body.data);
+        let div = document.getElementById("monitor");
+        div.scrollTop = div.scrollHeight;
+    },
+    onError: () => { monitorStream.Retry(monitorSSEConnect, 3000); }
+  });
 }
 
 onMounted(async ()=>{
@@ -62,27 +80,225 @@ onMounted(async ()=>{
 })
 
 onUnmounted(()=>{
-  info.sseMonitor.close();
+  monitorStream.Stop();
   info.commands = [];
 })
 const {commands} = toRefs(info);
 </script>
-  
+
 <style scoped>
-.redis-monitor{
+.redis-monitor {
+  padding: 0;
   transition: opacity 0.5s ease;
   opacity: 1;
 }
-.card{
-  margin-bottom: 0.625rem;
+
+.monitor-page-header,
+.monitor-panel-header,
+.monitor-panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
-.card .card-header{
-  font-weight: bold;
+
+.monitor-page-header {
+  margin-bottom: 1.5rem;
 }
-.mb-3{
-  margin-bottom: 0 !important;
+
+.monitor-page-header h5 {
+  margin: 0 0 0.375rem;
+  font-size: 1.25rem;
+  font-weight: 600;
 }
-.list-group .col-form-label{
+
+.monitor-page-header p {
+  margin: 0;
+  color: #6c757d;
+  font-size: 0.875rem;
+}
+
+.page-context {
+  padding: 0.375rem 0.625rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.monitor-panel {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow:
+    0 -1px 4px rgba(0, 0, 0, 0.025),
+    0 2px 4px rgba(0, 0, 0, 0.03),
+    0 0 2px rgba(0, 0, 0, 0.018);
+}
+
+.monitor-panel-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #edf0f3;
+  border-radius: calc(0.75rem - 1px) calc(0.75rem - 1px) 0 0;
+  background: #f8f9fb;
+}
+
+.monitor-panel-header h6 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.monitor-panel-header p {
+  margin: 0.25rem 0 0;
+  color: #6c757d;
+  font-size: 0.75rem;
+}
+
+.command-count {
+  flex-shrink: 0;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fff;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.command-count > span {
+  margin-left: 0.125rem;
+  color: #64748b;
+  font-weight: 400;
+}
+
+.monitor-output {
+  height: clamp(320px, 60vh, 640px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  counter-reset: monitor-line;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f8f9fb;
+}
+
+.monitor-output:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: -2px;
+}
+
+.command-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid #edf0f3;
+  counter-increment: monitor-line;
+}
+
+.command-row::before {
+  content: counter(monitor-line);
+  flex: 0 0 3ch;
+  color: #94a3b8;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.75rem;
   text-align: right;
+  user-select: none;
+}
+
+.command-row:last-child {
+  border-bottom: 0;
+}
+
+.command-row:hover {
+  background: rgba(13, 110, 253, 0.035);
+}
+
+.command-text {
+  flex: 1;
+  min-width: 0;
+  color: #475569;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.monitor-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 100%;
+  padding: 2rem 1rem;
+  color: #6c757d;
+  text-align: center;
+}
+
+.empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 0.25rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8f9fb;
+  color: #64748b;
+}
+
+.empty-title {
+  color: #475569;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.empty-description {
+  font-size: 0.75rem;
+}
+
+.monitor-panel-footer {
+  flex-wrap: wrap;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid #edf0f3;
+  color: #6c757d;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 575.98px) {
+  .monitor-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .monitor-panel-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 1rem;
+  }
+
+  .command-row {
+    gap: 0.625rem;
+    padding: 0.75rem;
+  }
+
+  .monitor-panel-footer {
+    gap: 0.375rem;
+    padding: 0.75rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .redis-monitor {
+    transition: none;
+  }
 }
 </style>

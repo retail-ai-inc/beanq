@@ -1,14 +1,16 @@
 <template>
   <div class="config container-fluid">
-      <div class="row mb-4">
-        <div class="col">
-          <h5 class="">Configuration Information</h5>
-        </div>
+      <header class="config-page-header">
+      <div>
+        <h5>Configuration</h5>
+        <p>Manage authentication, notification services and alert rules.</p>
       </div>
+      <span class="page-context">Administration / Settings</span>
+    </header>
       <div class="row">
         <div class="col">
 
-          <nav>
+          <nav class="config-navigation" aria-label="Configuration sections">
             <div class="nav nav-tabs" id="nav-tab" role="tablist">
               <button class="nav-link active" id="google-tab" data-bs-toggle="tab" data-bs-target="#google-pan" type="button" role="tab" aria-controls="google-pan" aria-selected="true">Google Login</button>
               <button class="nav-link" id="google-recaptcha-tab" data-bs-toggle="tab" data-bs-target="#google-recaptcha-pan" type="button" role="tab" aria-controls="google-recaptcha-pan" aria-selected="false">Google Fraud Defense</button>
@@ -19,14 +21,14 @@
           </nav>
 
 
-          <div class="tab-content" id="myTabContent">
+          <div class="tab-content config-panels" id="myTabContent">
             <!--google credential-->
-            <Google  class="tab-pane fade show active"
+            <Google  class="tab-pane fade show active form-pane"
                      id="google-pan"
                      role="tabpanel" aria-labelledby="google-tab" tabindex="0"
                      v-model="form.google"
             />
-            <GoogleRecaptcha class="tab-pane fade"
+            <GoogleRecaptcha class="tab-pane fade form-pane"
                      id="google-recaptcha-pan"
                      role="tabpanel"
                      aria-labelledby="google-recaptcha-tab"
@@ -34,7 +36,7 @@
                      v-model="form.googleRecaptcha"
             />
             <!--smtp-->
-            <Smtp class="tab-pane fade"
+            <Smtp class="tab-pane fade form-pane email-pane"
                   id="smtp-pan"
                   role="tabpanel"
                   aria-labelledby="smtp-tab"
@@ -42,7 +44,7 @@
                   v-model="form.email"
             />
 
-            <Slack class="tab-pane fade"
+            <Slack class="tab-pane fade form-pane"
                       id="slack-pane"
                       role="tabpanel"
                       aria-labelledby="slack-tab"
@@ -50,7 +52,7 @@
                       v-model="form.slack"
             />
             <!--alert rule-->
-            <AlertRule class="tab-pane fade"
+            <AlertRule class="tab-pane fade rule-pane"
                       id="alert-rule-pane"
                       role="tabpanel"
                       aria-labelledby="alert-rule-tab"
@@ -60,7 +62,8 @@
             />
 
           </div>
-          <div class="d-grid gap-2 col-1 mx-auto">
+          <div class="config-save-bar">
+            <span>Configuration settings</span>
             <button class="btn btn-primary" type="button" @click="edit">{{$t('save')}}</button>
           </div>
         </div>
@@ -263,3 +266,345 @@ const edit = async () => {
   }
 }
 </script>
+
+
+<style scoped>
+.config {
+  padding: 0;
+}
+
+.config-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.config-page-header h5 {
+  margin: 0 0 0.375rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.config-page-header p {
+  margin: 0;
+  color: #6c757d;
+  font-size: 0.875rem;
+}
+
+.page-context {
+  padding: 0.375rem 0.625rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.config-navigation {
+  margin-bottom: 1rem;
+  padding: 0.375rem;
+  border: 1px solid #e9ecef;
+  border-radius: 0.75rem;
+  background: #f8f9fb;
+}
+
+.config-navigation .nav-tabs {
+  gap: 0.375rem;
+  border: 0;
+}
+
+.config-navigation .nav-link {
+  margin: 0;
+  padding: 0.625rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #64748b;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.config-navigation .nav-link:hover {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.config-navigation .nav-link.active {
+  border-color: #e2e8f0;
+  background: #fff;
+  color: #0d6efd;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.config-navigation .nav-link:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.config-panels {
+  padding: 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: #fff;
+  box-shadow:
+    0 -1px 4px rgba(0, 0, 0, 0.025),
+    0 2px 4px rgba(0, 0, 0, 0.03),
+    0 0 2px rgba(0, 0, 0, 0.018);
+}
+
+.config-panels :deep(.container) {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+
+.config-panels :deep(.form-pane .container) {
+  max-width: 52rem;
+  margin-left: 0;
+}
+
+.config-panels :deep(.form-pane .row.g-3) {
+  --bs-gutter-x: 0;
+  --bs-gutter-y: 0;
+  gap: 0.375rem;
+  margin: 0 0 1.25rem !important;
+}
+
+.config-panels :deep(.form-pane .col-1),
+.config-panels :deep(.form-pane .col-2),
+.config-panels :deep(.form-pane .col-6) {
+  width: 100%;
+  text-align: left !important;
+}
+
+.config-panels :deep(.form-pane .col-3) {
+  display: none;
+}
+
+.config-panels :deep(.col-form-label) {
+  padding: 0;
+  color: #64748b;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.config-panels :deep(.form-pane .input-group) {
+  margin-bottom: 0 !important;
+}
+
+.config-panels :deep(.lead) {
+  margin: 0 0 1rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  background: #f8f9fb;
+  color: #64748b;
+  font-size: 0.875rem !important;
+  font-weight: 400;
+  line-height: 1.75;
+}
+
+.config-panels :deep(.lead strong) {
+  color: #475569;
+  font-weight: 600;
+}
+
+.config-panels :deep(.form-control),
+.config-panels :deep(.form-select) {
+  min-height: 38px;
+  border-color: #e2e8f0;
+  border-radius: 6px;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.config-panels :deep(.form-control::placeholder) {
+  color: #94a3b8;
+}
+
+.config-panels :deep(.form-control:focus),
+.config-panels :deep(.form-select:focus) {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.08);
+}
+
+.config-panels :deep(.form-control:disabled) {
+  background: #f8f9fb;
+  color: #64748b;
+}
+
+.config-panels :deep(.form-check-label) {
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.config-panels :deep(.form-switch) {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding-left: 0;
+}
+
+.config-panels :deep(.form-switch .form-check-input) {
+  width: 2.5rem !important;
+  height: 1.25rem !important;
+  margin: 0;
+}
+
+.config-panels :deep(.email-pane .container > .form-select) {
+  width: 100%;
+  margin: 0 0 1.5rem !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #f8f9fb;
+}
+
+.config-save-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-top: 0;
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: #f8f9fb;
+}
+
+.config-save-bar > span {
+  color: #6c757d;
+  font-size: 0.75rem;
+}
+
+.config-save-bar .btn,
+.config-panels :deep(.btn) {
+  min-height: 38px;
+  padding: 0.375rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.config-save-bar .btn {
+  min-width: 112px;
+}
+
+.config-panels :deep(.rule-step) {
+  margin: 0 0 1.25rem !important;
+  padding: 1rem;
+  border: 1px solid #e9ecef;
+  border-radius: 10px;
+  background: #f8f9fb;
+}
+
+.config-panels :deep(.rule-step > .col) {
+  min-width: 0;
+}
+
+.config-panels :deep(.rule-step .cond-pre) {
+  display: inline-block;
+  margin-right: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 5px;
+  background: #eaf2ff;
+  color: #0d6efd;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.config-panels :deep(.rule-step .col > div:first-child) {
+  margin-bottom: 0.75rem;
+  color: #64748b;
+  line-height: 1.7;
+}
+
+.config-panels :deep(.rule-entry) {
+  gap: 0.75rem;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #475569;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.config-panels :deep(.rule-entry > div:first-child) {
+  min-width: 0;
+}
+
+.config-panels :deep(.rule-pane .dropdown-toggle.btn-primary) {
+  --bs-btn-color: #475569;
+  --bs-btn-bg: #fff;
+  --bs-btn-border-color: #e2e8f0;
+  --bs-btn-hover-color: #0d6efd;
+  --bs-btn-hover-bg: #eff6ff;
+  --bs-btn-hover-border-color: #bfdbfe;
+  --bs-btn-active-color: #0d6efd;
+  --bs-btn-active-bg: #eff6ff;
+  --bs-btn-active-border-color: #bfdbfe;
+}
+
+.config-panels :deep(.dropdown-menu) {
+  padding: 0.375rem;
+  border-color: #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  font-size: 0.875rem;
+}
+
+.config-panels :deep(.dropdown-item) {
+  padding: 0.5rem 0.75rem;
+  border-radius: 5px;
+  color: #475569;
+}
+
+.config-panels :deep(.dropdown-item:hover) {
+  background: #f1f5f9;
+  color: #0d6efd;
+}
+
+.config-panels :deep(.notification-fields) {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.config-panels :deep(.notification-fields > span) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.config-panels :deep(.rule-pane .btn-success) {
+  --bs-btn-color: #198754;
+  --bs-btn-bg: #edf7f1;
+  --bs-btn-border-color: #cce8d8;
+  --bs-btn-hover-color: #146c43;
+  --bs-btn-hover-bg: #dff1e6;
+  --bs-btn-hover-border-color: #b7ddc8;
+}
+
+@media (max-width: 767.98px) {
+  .config-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .config-panels {
+    padding: 1rem;
+  }
+
+  .config-navigation .nav-link {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .config-panels :deep(.rule-entry .col-2),
+  .config-panels :deep(.rule-entry .col-8) {
+    width: 100%;
+    text-align: left !important;
+  }
+
+  .config-save-bar {
+    padding: 1rem;
+  }
+}
+</style>

@@ -107,13 +107,18 @@
       loginRoute
     ],
   });
-  router.beforeEach((to, from) => {
-	let authenticated = Storage.GetItem("authenticated");
-	if (authenticated == null && to.path !== "/login"){
+  router.beforeEach(async (to) => {
+    if (to.path === "/login") return true;
+    try {
+      await roleApi.RefreshSession();
+      Storage.SetItem("authenticated", "1");
+      return true;
+    } catch (_) {
+      Storage.Clear();
       const redirect = rememberLoginRedirect(to.fullPath);
-      return {path:"/login", query: redirect ? {redirect} : {}, replace:true};
+      return {path: "/login", query: redirect ? {redirect} : {}, replace: true};
     }
-  })
+  });
 
   const app = Vue.createApp({
     components: {
@@ -127,16 +132,18 @@
   app.use(i18n);
   app.mount('#app');
 
-  if (Storage.GetItem("authenticated") != null) {
-	const preload = () => Promise.allSettled([
-		loadModule("./src/layout/adminMain.vue", options),
-		loadModule("./src/pages/home.vue", options),
-	]);
-	if (typeof window.requestIdleCallback === "function") {
-		window.requestIdleCallback(preload);
-	} else {
-		window.setTimeout(preload, 0);
-	}
+  if (Storage.GetItem("authenticated") === "1") {
+    roleApi.RefreshSession().then(() => {
+      const preload = () => Promise.allSettled([
+        loadModule("./src/layout/adminMain.vue", options),
+        loadModule("./src/pages/home.vue", options),
+      ]);
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(preload);
+      } else {
+        window.setTimeout(preload, 0);
+      }
+    }).catch(() => {});
   }
 
 })().catch(ex => console.log(ex))

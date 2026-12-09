@@ -69,13 +69,23 @@ func newPageMeta(page, pageSize, total int64) pageMeta {
 }
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+	return decodeJSONBody(w, r, dst, true)
+}
+
+// Legacy configuration endpoints retain their existing unknown-field behavior.
+func decodeJSONBody(w http.ResponseWriter, r *http.Request, dst any, strict bool) error {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBody)
 	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
+	if strict {
+		decoder.DisallowUnknownFields()
+	}
 	if err := decoder.Decode(dst); err != nil {
 		return fmt.Errorf("invalid JSON body: %w", err)
 	}
 	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		if err != nil {
+			return fmt.Errorf("invalid trailing JSON data: %w", err)
+		}
 		return errors.New("request body must contain one JSON object")
 	}
 	return nil
@@ -90,6 +100,11 @@ func writeAPIError(w http.ResponseWriter, status int, code, message string) {
 }
 
 func writeBadRequest(w http.ResponseWriter, err error) {
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		writeAPIError(w, http.StatusRequestEntityTooLarge, berror.MissParameterCode, "request body must not exceed 1 MiB")
+		return
+	}
 	writeAPIError(w, http.StatusBadRequest, berror.MissParameterCode, err.Error())
 }
 

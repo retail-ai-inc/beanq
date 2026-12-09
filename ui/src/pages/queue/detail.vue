@@ -52,39 +52,30 @@ const [loginId,loginModal] = [ref("staticBackdrop"),ref("loginModal")];
 const uRoute = useRoute();
 let id = uRoute.params.id;
 
-function initEventSource(){
-
+const queueStream = sseApi.CreateScope();
+function initEventSource() {
 	let apiUrl = `queues/${encodeURIComponent(id)}/stream`;
-  if (data.sseEvent){
-    data.sseEvent.close();
-  }
-  data.sseEvent = sseApi.Init(apiUrl);
-  data.sseEvent.onopen = () =>{
-    console.log("handshake success");
-  }
-  data.sseEvent.onerror = (err)=>{
-    console.log(err);
-  }
-  data.sseEvent.addEventListener("queue_detail", async function(res){
+  data.sseEvent = queueStream.Connect(apiUrl, {
+    event: "queue_detail",
+    onEvent: (res) => {
+      let body =  JSON.parse(res.data);
+      if (body.code === "1004"){
+        loginModal.value.error(new Error(body.msg));
+          queueStream.Stop();
+          return
+        }
 
-    let body =  await JSON.parse(res.data);
-	if (body.code === "1004"){
-	  loginModal.value.error(new Error(body.msg));
-      data.sseEvent.close();
-      return
-    }
-
-	data.eventLogs = body.data || [];
-  })
+      data.eventLogs = body.data || [];
+    },
+  });
 }
-
 
 onMounted( async ()=>{
   initEventSource();
 })
 
 onUnmounted(()=>{
-	data.sseEvent?.close();
+	queueStream.Stop();
 })
 const {queueDetail} = toRefs(data);
 </script>

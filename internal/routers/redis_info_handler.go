@@ -1,11 +1,8 @@
 package routers
 
 import (
-	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -179,20 +176,9 @@ func (t *RedisInfo) Config(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var buf bytes.Buffer
-	defer r.Body.Close()
-
-	if _, err := io.Copy(&buf, r.Body); err != nil {
-		res.Code = berror.InternalServerErrorCode
-		res.Msg = err.Error()
-		_ = res.Json(w, http.StatusBadRequest)
-		return
-	}
 	var config capture.Config
-	if err := json.Unmarshal(buf.Bytes(), &config); err != nil {
-		res.Code = berror.MissParameterCode
-		res.Msg = err.Error()
-		_ = res.Json(w, http.StatusBadRequest)
+	if err := decodeJSONBody(w, r, &config, false); err != nil {
+		writeBadRequest(w, err)
 		return
 	}
 

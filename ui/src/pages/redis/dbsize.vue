@@ -21,7 +21,7 @@
           <td>{{index+1}}</td>
           <td>{{item}}</td>
           <td>
-            <Delete_icon @action="deleteModalItem(item)"/>
+            <Delete_icon v-if="canDeleteKeys" @action="deleteModalItem(item)"/>
           </td>
         </tr>
         </tbody>
@@ -38,7 +38,7 @@
   </div>
 </template>
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import Delete_icon from "../components/icons/delete_icon.vue";
 import Action from "../components/action.vue";
 import Spinner from "../components/spinner.vue";
@@ -48,6 +48,7 @@ import NoMessage from "../components/noMessage.vue";
 
 const [dbs] = [ref([])];
 const loading = ref(false);
+const canDeleteKeys = computed(() => roleApi.HasPermission(40));
 const [
     deleteLabel,
   showDeleteModal,
@@ -64,7 +65,7 @@ const getKeys = async () => {
   loading.value = true;
   try {
 	await request.get('redis/keys').then(res => {
-      dbs.value = res;
+      dbs.value = res.data || [];
       setTimeout(()=>{
         loading.value = false;
       },500);

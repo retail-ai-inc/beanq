@@ -28,9 +28,16 @@ const Nav = [
             },
         ]
     },
-    {id:17,label:"Redis",mark:"redis",value:"",tos:["/admin/redis","/admin/redis/monitor"],pid:0,children: [
+    {id:17,label:"Redis",mark:"redis",value:"",tos:["/admin/redis","/admin/redis/monitor","/admin/db-size"],pid:0,children: [
             {id:18,label:"Info",mark:"info",to:"/admin/redis",value:"/redis",pid:17},
-            {id:19,label:"Command",mark:"command",to:"/admin/redis/monitor",value:"/redis/monitor",pid:17}
+            {id:19,label:"Command",mark:"command",to:"/admin/redis/monitor",value:"/redis/monitor",pid:17},
+            {id:39,label:"Keys",mark:"redisKeys",to:"/admin/db-size",value:"/redis/keys",pid:17,children:[
+                {id:40,label:"Delete key",mark:"delete",value:"/redis/keys/delete",pid:39}
+            ]},
+            {id:41,label:"Redis Logs",mark:"redisLogs",value:"/redis/logs",pid:17,children:[
+                {id:42,label:"Delete log",mark:"delete",value:"/redis/logs/delete",pid:41},
+                {id:43,label:"Retry log",mark:"retry",value:"/redis/logs/retry",pid:41}
+            ]}
         ]
     },
     {id:20,label:"Setting",mark:"setting",tos:["/admin/optLog","/admin/user","/admin/role","/admin/config"],value:"",pid:0,children: [

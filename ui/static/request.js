@@ -25,7 +25,7 @@ request.interceptors.response.use(
     },
     err=>{
         console.log("request err",err)
-		if ([401, 403].includes(err?.response?.status) && !isLoginRequest(err.config)) {
+		if (err?.response?.status === 401 && !isLoginRequest(err.config)) {
 			redirectToLogin();
 		}
 		return Promise.reject(err);

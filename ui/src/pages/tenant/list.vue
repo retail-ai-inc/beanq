@@ -1,22 +1,35 @@
 <template>
   <div class="tenant">
-    <div class="row">
-      <div class="col-3 mt-4">
-        <h5 class="card-title d-flex flex-row justify-content-between">List of Tenants<button type="button" class="btn btn-primary btn-sm" @click="addTenant">Add Tenant</button></h5>
-        <ul class="list-group list-group-flush">
-          <li class="list-group-item d-flex flex-row justify-content-between align-items-center"
+    <header class="tenant-page-header">
+      <div>
+        <h5>Tenants</h5>
+        <p>Manage tenant identities and their MongoDB and Redis connections.</p>
+      </div>
+      <span class="page-context">Administration / Tenants</span>
+    </header>
+    <div class="tenant-layout">
+      <div class="tenant-sidebar">
+        <div class="tenant-list-heading">
+          <div>
+            <h6>Tenant directory</h6>
+            <span>{{ tenants.length }} loaded</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" @click="addTenant">Add Tenant</button>
+        </div>
+        <ul class="list-group list-group-flush tenant-list">
+          <li class="list-group-item d-flex flex-row justify-content-between align-items-center tenant-list-item"
               :class="{active: currentUuid === item.id}" v-for="(item,key) in tenants" :key="key" >
-            <p @click="chooseTenant(item.id)"
-               :class="currentUuid === item.id ? 'text-white' : 'text-primary'" style="cursor: pointer;margin:0">{{item.code}}</p>
+            <button type="button" class="tenant-code" @click="chooseTenant(item.id)"
+               :class="currentUuid === item.id ? 'text-white' : 'text-primary'" style="cursor: pointer;margin:0">{{item.code}}</button>
 
-            <a class="btn" href="javascript:;" @click="deleteTenantConfirm(item)"
+            <a class="btn tenant-delete" href="javascript:;" @click="deleteTenantConfirm(item)"
                style="padding:.245rem .45rem;"
                data-bs-toggle="tooltip"
                data-bs-placement="top"
                data-bs-title="Delete"
                ref="deleteRef">
               <div class="icon-button" style="width: 1.125rem;height: 1.425rem;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" fill="red" class="bi bi-trash" viewBox="0 0 16 16">
+                <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
                   <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
                   <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
                 </svg>
@@ -26,24 +39,33 @@
           </li>
         </ul>
       </div>
-      <div class="col mt-4">
+      <div class="tenant-editor">
         <div class="row">
           <div class="col">
-            <div class="h5 mb-4 pb-2 border-bottom border-success-subtle">
-              Basic
-            </div>
-            <div class="row mb-4">
+            <section class="tenant-panel">
+              <header class="panel-heading">
+                <h6>Basic</h6>
+                <p>Tenant identification</p>
+              </header>
+              <div class="panel-body">
+            <div class="tenant-fields">
               <div class="col-3 mb-3">
                 <label for="tenant-code" class="form-label">Code<span class="text-danger">*</span></label>
                 <input class="form-control" id="tenant-code" placeholder="Tenant Code" v-model="code" />
               </div>
             </div>
 
-            <div class="h5 mb-4 pb-2 border-bottom border-success-subtle">
-              Mongo
-            </div>
+            
+              </div>
+            </section>
+            <section class="tenant-panel">
+              <header class="panel-heading">
+                <h6>Mongo</h6>
+                <p>Database connection and transport security</p>
+              </header>
+              <div class="panel-body">
 
-            <div class="row mb-4">
+            <div class="tenant-fields">
               <div class="col-3 mb-3">
                   <label for="mongo-host" class="form-label">Host</label>
                   <input class="form-control" id="mongo-host" placeholder="host" v-model="mongo.host" />
@@ -69,7 +91,7 @@
                   <input class="form-control" id="mongo-user-pwd" placeholder="Password" v-model="mongo.userPwd" />
               </div>
               <div class="col-12 mt-2">
-                <div class="card bg-body-tertiary border-0">
+                <div class="card tls-panel">
                   <div class="card-body">
                     <div class="d-flex align-items-start justify-content-between gap-3">
                       <div>
@@ -104,10 +126,16 @@
                 </div>
               </div>
             </div>
-            <div class="h5 mb-4 pb-2 border-bottom border-success-subtle">
-              Redis
-            </div>
-            <div class="row mb-4">
+            
+              </div>
+            </section>
+            <section class="tenant-panel">
+              <header class="panel-heading">
+                <h6>Redis</h6>
+                <p>Queue connection and transport security</p>
+              </header>
+              <div class="panel-body">
+            <div class="tenant-fields">
               <div class="col mb-3">
                   <label for="redis-host" class="form-label">Host</label>
                   <input class="form-control" id="redis-host" placeholder="127.0.0.1" v-model="redis.host" />
@@ -125,7 +153,7 @@
                   <input class="form-control" id="redis-pwd" placeholder="password" v-model="redis.pwd" />
               </div>
               <div class="col-12 mt-2">
-                <div class="card bg-body-tertiary border-0">
+                <div class="card tls-panel">
                   <div class="card-body">
                     <div class="d-flex align-items-start justify-content-between gap-3">
                       <div>
@@ -160,14 +188,20 @@
                 </div>
               </div>
             </div>
-            <button type="button" class="btn btn-primary" @click="updateTenantConfig">Update</button>
+            
+              </div>
+            </section>
+            <div class="tenant-save-bar">
+              <span>Tenant configuration</span>
+              <button type="button" class="btn btn-primary" @click="updateTenantConfig">Update</button>
+            </div>
 
           </div>
           </div>
       </div>
 
       <!--add tenant Modal begin-->
-      <div class="modal fade"
+      <div class="modal fade tenant-modal"
            id="staticBackdrop"
            data-bs-backdrop="static"
            data-bs-keyboard="false"
@@ -382,12 +416,329 @@ const {id,code,mongo,redis} = toRefs(tenant);
 const{deleteTenantLabel,showTenantDeleteModal,dataTenantId,info} = toRefs(config);
 
 </script>
-<style>
-.list-group-item.active{
-  background-color: #f8f9fa !important;
-  border: none;
+<style scoped>
+.tenant-page-header,
+.tenant-list-heading,
+.tenant-save-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
-.list-group-item.active p{
-  color: #0a584a !important;
+
+.tenant-page-header {
+  margin-bottom: 1.5rem;
+}
+
+.tenant-page-header h5 {
+  margin: 0 0 0.375rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.tenant-page-header p {
+  margin: 0;
+  color: #6c757d;
+  font-size: 0.875rem;
+}
+
+.page-context {
+  padding: 0.375rem 0.625rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.tenant-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.8fr) minmax(0, 2.2fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.tenant-sidebar,
+.tenant-panel {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow:
+    0 -1px 4px rgba(0, 0, 0, 0.025),
+    0 2px 4px rgba(0, 0, 0, 0.03),
+    0 0 2px rgba(0, 0, 0, 0.018);
+}
+
+.tenant-list-heading,
+.panel-heading {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #edf0f3;
+  border-radius: calc(0.75rem - 1px) calc(0.75rem - 1px) 0 0;
+  background: #f8f9fb;
+}
+
+.tenant-list-heading {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.tenant-list-heading h6,
+.panel-heading h6 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.tenant-list-heading span,
+.panel-heading p {
+  display: block;
+  margin: 0.25rem 0 0;
+  color: #6c757d;
+  font-size: 0.75rem;
+}
+
+.tenant-list {
+  gap: 0.375rem;
+  padding: 0.5rem;
+}
+
+.tenant-list .tenant-list-item {
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.tenant-list .tenant-list-item:hover {
+  background: #f8f9fb;
+}
+
+.tenant-list .tenant-list-item.active {
+  border-color: #dbeafe;
+  background: #eff6ff;
+}
+
+.tenant-code {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.tenant-list-item.active .tenant-code {
+  color: #0d6efd !important;
+}
+
+.tenant-code:focus-visible,
+.tenant-delete:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 3px;
+}
+
+.tenant-delete {
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #b4545e;
+}
+
+.tenant-delete:hover {
+  border-color: #fecdd3;
+  background: #fff1f2;
+  color: #dc3545;
+}
+
+.tenant-editor {
+  min-width: 0;
+}
+
+.tenant-editor > .row {
+  margin: 0;
+}
+
+.tenant-editor > .row > .col {
+  min-width: 0;
+  padding: 0;
+}
+
+.tenant-panel {
+  margin-bottom: 1.25rem;
+}
+
+.panel-body {
+  padding: 1.25rem;
+}
+
+.tenant-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.tenant-fields > [class*="col"] {
+  width: auto;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0;
+}
+
+.tenant-fields > .col-12 {
+  grid-column: 1 / -1;
+}
+
+.form-label {
+  margin-bottom: 0.375rem;
+  color: #64748b;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.form-control {
+  min-height: 38px;
+  border-color: #e2e8f0;
+  border-radius: 6px;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.form-control::placeholder {
+  color: #94a3b8;
+}
+
+.form-control:focus {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.08);
+}
+
+.tls-panel {
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  background: #f8f9fb;
+}
+
+.tls-panel .card-body {
+  padding: 1rem;
+}
+
+.tls-panel .card-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.tls-panel .small,
+.form-text {
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.tls-panel .form-check-label {
+  color: #475569;
+  font-size: 0.8125rem;
+}
+
+.tls-panel .border-top {
+  border-color: #e2e8f0 !important;
+}
+
+.tls-panel .form-check-input {
+  cursor: pointer;
+}
+
+.tenant-save-bar {
+  padding: 1rem 1.25rem;
+  border: 1px solid #e9ecef;
+  border-radius: 0.75rem;
+  background: #f8f9fb;
+}
+
+.tenant-save-bar > span {
+  color: #6c757d;
+  font-size: 0.75rem;
+}
+
+.tenant .btn-primary,
+.tenant-modal .btn-secondary {
+  min-height: 36px;
+  padding: 0.375rem 0.875rem;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.tenant-save-bar .btn {
+  min-width: 112px;
+}
+
+.tenant-modal .modal-content {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.875rem;
+}
+
+.tenant-modal .modal-header,
+.tenant-modal .modal-footer {
+  padding: 1rem 1.25rem;
+  border-color: #edf0f3;
+  background: #f8f9fb;
+}
+
+.tenant-modal .modal-header {
+  border-radius: calc(0.875rem - 1px) calc(0.875rem - 1px) 0 0;
+}
+
+.tenant-modal .modal-footer {
+  border-radius: 0 0 calc(0.875rem - 1px) calc(0.875rem - 1px);
+}
+
+.tenant-modal .modal-title {
+  font-weight: 600;
+}
+
+.tenant-modal .modal-body {
+  padding: 1.25rem;
+}
+
+.tenant-modal .modal-body p {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+
+.tenant-modal .btn-secondary {
+  --bs-btn-bg: #fff;
+  --bs-btn-color: #475569;
+  --bs-btn-border-color: #e2e8f0;
+  --bs-btn-hover-bg: #f1f5f9;
+  --bs-btn-hover-color: #334155;
+  --bs-btn-hover-border-color: #cbd5e1;
+}
+
+@media (max-width: 991.98px) {
+  .tenant-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .tenant-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .tenant-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel-body,
+  .tenant-list-heading,
+  .panel-heading {
+    padding: 1rem;
+  }
 }
 </style>

@@ -28,3 +28,9 @@ onMounted(()=>{
 })
 
 </script>
+
+<style scoped>
+.wrapper {
+  --main-header-height: 60px;
+}
+</style>

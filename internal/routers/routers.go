@@ -1,6 +1,7 @@
 package routers
 
 import (
+	"context"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -46,20 +47,51 @@ type Handles struct {
 }
 
 type Router struct {
-	Mux *http.ServeMux
+	Mux      *http.ServeMux
+	store    authorizationStore
+	config   ui.Ui
+	policies map[string]accessPolicy
 }
 type HandleFunc func(w http.ResponseWriter, r *http.Request)
 type Middleware func(HandleFunc) HandleFunc
 
 func NewRouter() *Router {
-	return &Router{http.NewServeMux()}
+	return &Router{Mux: http.NewServeMux(), policies: make(map[string]accessPolicy)}
 }
+
+// Unclassified routes are configuration errors, including routes accessed by root.
 func (r *Router) HandleFunc(pattern string, handler HandleFunc, middles ...Middleware) {
+	panic("route requires an explicit access policy: " + pattern)
+}
+
+func (r *Router) Public(pattern string, handler HandleFunc, middles ...Middleware) {
+	r.register(pattern, accessPolicy{mode: accessPublic}, handler, middles...)
+}
+func (r *Router) Account(pattern string, handler HandleFunc, middles ...Middleware) {
+	r.register(pattern, accessPolicy{mode: accessAccount}, handler, append([]Middleware{Auth(r.store, r.config)}, middles...)...)
+}
+func (r *Router) Protected(pattern string, permission Permission, handler HandleFunc, middles ...Middleware) {
+	r.register(pattern, accessPolicy{mode: accessPermission, permission: permission}, handler, append([]Middleware{Auth(r.store, r.config)}, middles...)...)
+}
+func (r *Router) Stream(pattern string, permission Permission, event string, handler HandleFunc, middles ...Middleware) {
+	r.register(pattern, accessPolicy{mode: accessPermission, permission: permission}, handler, append([]Middleware{AuthSSE(r.store, r.config, event)}, middles...)...)
+}
+func (r *Router) register(pattern string, policy accessPolicy, handler HandleFunc, middles ...Middleware) {
+	if policy.mode != accessPublic && policy.mode != accessAccount && policy.mode != accessPermission {
+		panic("invalid access policy: " + pattern)
+	}
+	if policy.mode == accessPermission && !validPermission(policy.permission) {
+		panic("invalid route permission: " + pattern)
+	}
 	for i := len(middles) - 1; i >= 0; i-- {
 		handler = middles[i](handler)
 	}
 	handler = HeaderRule()(Recover()(handler))
-	r.Mux.HandleFunc(pattern, handler)
+	r.policies[pattern] = policy
+	r.Mux.HandleFunc(pattern, func(w http.ResponseWriter, request *http.Request) {
+		ctx := context.WithValue(request.Context(), policyKey{}, policy)
+		handler(w, request.WithContext(ctx))
+	})
 }
 func RouterList(fs2 fs.FS,
 	modFiles map[string]time.Time,
@@ -88,12 +120,16 @@ func RouterList(fs2 fs.FS,
 	}
 
 	router := NewRouter()
+	if mgo != nil {
+		router.store = mgo
+	}
+	router.config = ui
 	uiFS, uiFSErr := fs.Sub(fs2, "ui")
 	var staticHandler http.Handler
 	if uiFSErr == nil {
 		staticHandler = http.FileServer(http.FS(uiFS))
 	}
-	router.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+	serveStatic := func(w http.ResponseWriter, r *http.Request) {
 		if uiFSErr != nil {
 			http.Error(w, "static files error", http.StatusInternalServerError)
 			return
@@ -154,71 +190,75 @@ func RouterList(fs2 fs.FS,
 		defer gz.Close()
 
 		staticHandler.ServeHTTP(gz, r)
-	})
+	}
+	router.Public("GET /", serveStatic)
+	router.Public("GET /src/layout/main.vue", serveStatic)
+	router.Public("GET /src/pages/login.vue", serveStatic)
+	router.Account("GET /src/{path...}", serveStatic)
 
-	router.HandleFunc("GET /ping", func(w http.ResponseWriter, r *http.Request) {
+	router.Public("GET /ping", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("pong"))
 	}, HeaderRule())
-	router.HandleFunc("POST /api/v1/auth/login", hdls.login.Login)
-	router.HandleFunc("POST /api/v1/auth/logout", hdls.login.Logout)
-	router.HandleFunc("GET /api/v1/auth/google", hdls.login.GoogleLogin)
-	router.HandleFunc("GET /api/v1/auth/google/callback", hdls.login.GoogleCallBack)
-	router.HandleFunc("GET /api/v1/auth/google/config", hdls.login.LoginAllowGoogle, requireMongo(mgo))
+	router.Public("POST /api/v1/auth/login", hdls.login.Login)
+	router.Public("POST /api/v1/auth/logout", hdls.login.Logout)
+	router.Account("GET /api/v1/auth/me", router.sessionInfo)
+	router.Public("GET /api/v1/auth/google", hdls.login.GoogleLogin)
+	router.Public("GET /api/v1/auth/google/callback", hdls.login.GoogleCallBack)
+	router.Public("GET /api/v1/auth/google/config", hdls.login.LoginAllowGoogle, requireMongo(mgo))
 	// Compatibility endpoint used by UI clients released before the /api/v1 migration.
-	router.HandleFunc("GET /login/allowGoogle", hdls.login.LoginAllowGoogle, requireMongo(mgo))
+	router.Public("GET /login/allowGoogle", hdls.login.LoginAllowGoogle, requireMongo(mgo))
 
-	auth := Auth(mgo, ui)
-	router.HandleFunc("GET /api/v1/schedules", hdls.schedule.List, auth)
-	router.HandleFunc("GET /api/v1/queues", hdls.queue.List, auth)
-	router.HandleFunc("GET /api/v1/queues/{id}/stream", hdls.queue.Detail, AuthSSE(mgo, ui, "queue_detail"))
-	router.HandleFunc("GET /api/v1/logs", hdls.logs.List, auth)
-	router.HandleFunc("GET /api/v1/logs/{id}", pathQuery(hdls.log.List, "id"), auth)
-	router.HandleFunc("DELETE /api/v1/logs/{id}", pathQuery(hdls.log.Delete, "score"), auth)
-	router.HandleFunc("POST /api/v1/logs/{id}/retry", jsonForm(hdls.log.Retry, "id"), auth)
-	router.HandleFunc("GET /api/v1/operation-logs", hdls.log.OptLogs, auth, requireMongo(mgo))
-	router.HandleFunc("DELETE /api/v1/operation-logs/{id}", pathQuery(hdls.log.DelOptLog, "id"), auth, requireMongo(mgo))
-	router.HandleFunc("GET /api/v1/workflow-logs", hdls.log.WorkFlowLogs, auth, requireMongo(mgo))
-	router.HandleFunc("GET /api/v1/redis/info/stream", hdls.redisInfo.Info, AuthSSE(mgo, ui, "redis_info"))
-	router.HandleFunc("GET /api/v1/redis/monitor/stream", hdls.redisInfo.Monitor, AuthSSE(mgo, ui, "redis_monitor"))
-	router.HandleFunc("GET /api/v1/redis/keys", hdls.redisInfo.Keys, auth)
-	router.HandleFunc("DELETE /api/v1/redis/keys/{key}", hdls.redisInfo.DeleteKey, auth)
-	router.HandleFunc("GET /api/v1/config", hdls.redisInfo.ConfigInfo, auth, requireMongo(mgo))
-	router.HandleFunc("PUT /api/v1/config", hdls.redisInfo.Config, auth, requireMongo(mgo))
-	router.HandleFunc("POST /api/v1/notifications/test", hdls.login.TestNotify, auth)
-	router.HandleFunc("GET /api/v1/clients", hdls.client.List, auth)
-	router.HandleFunc("GET /api/v1/dashboard", hdls.dashboard.Total, auth, requireMongo(mgo))
-	router.HandleFunc("GET /api/v1/dashboard/metrics", hdls.dashboard.Metrics, auth)
-	router.HandleFunc("GET /api/v1/dashboard/stream", hdls.dashboard.Info, AuthSSE(mgo, ui, "dashboard"))
-	router.HandleFunc("GET /api/v1/dashboard/pods/stream", hdls.dashboard.Pods, AuthSSE(mgo, ui, "pods"))
-	router.HandleFunc("GET /api/v1/nodes", hdls.dashboard.Nodes, auth)
+	router.Protected("GET /api/v1/schedules", PermissionSchedule, hdls.schedule.List)
+	router.Protected("GET /api/v1/queues", PermissionQueue, hdls.queue.List)
+	router.Stream("GET /api/v1/queues/{id}/stream", PermissionQueue, "queue_detail", hdls.queue.Detail)
+	router.Protected("GET /api/v1/logs", PermissionRedisLogRead, hdls.logs.List)
+	router.Protected("GET /api/v1/logs/{id}", PermissionRedisLogRead, pathQuery(hdls.log.List, "id"))
+	router.Protected("DELETE /api/v1/logs/{id}", PermissionRedisLogDelete, pathQuery(hdls.log.Delete, "score"))
+	router.Protected("POST /api/v1/logs/{id}/retry", PermissionRedisLogRetry, jsonForm(hdls.log.Retry, "id"))
+	router.Protected("GET /api/v1/operation-logs", PermissionOperationRead, hdls.log.OptLogs, requireMongo(mgo))
+	router.Protected("DELETE /api/v1/operation-logs/{id}", PermissionOperationDelete, pathQuery(hdls.log.DelOptLog, "id"), requireMongo(mgo))
+	router.Protected("GET /api/v1/workflow-logs", PermissionWorkflowRead, hdls.log.WorkFlowLogs, requireMongo(mgo))
+	router.Stream("GET /api/v1/redis/info/stream", PermissionRedisInfo, "redis_info", hdls.redisInfo.Info)
+	router.Stream("GET /api/v1/redis/monitor/stream", PermissionRedisMonitor, "redis_monitor", hdls.redisInfo.Monitor)
+	router.Protected("GET /api/v1/redis/keys", PermissionRedisKeyRead, hdls.redisInfo.Keys)
+	router.Protected("DELETE /api/v1/redis/keys/{key}", PermissionRedisKeyDelete, hdls.redisInfo.DeleteKey)
+	router.Protected("GET /api/v1/config", PermissionConfig, hdls.redisInfo.ConfigInfo, requireMongo(mgo))
+	router.Protected("PUT /api/v1/config", PermissionConfig, hdls.redisInfo.Config, requireMongo(mgo))
+	router.Protected("POST /api/v1/notifications/test", PermissionConfig, hdls.login.TestNotify)
+	router.Protected("GET /api/v1/clients", PermissionRedisInfo, hdls.client.List)
+	router.Protected("GET /api/v1/dashboard", PermissionHome, hdls.dashboard.Total, requireMongo(mgo))
+	router.Protected("GET /api/v1/dashboard/metrics", PermissionHome, hdls.dashboard.Metrics)
+	router.Stream("GET /api/v1/dashboard/stream", PermissionHome, "dashboard", hdls.dashboard.Info)
+	router.Stream("GET /api/v1/dashboard/pods/stream", PermissionHome, "pods", hdls.dashboard.Pods)
+	router.Protected("GET /api/v1/nodes", PermissionRedisInfo, hdls.dashboard.Nodes)
 
-	router.HandleFunc("GET /api/v1/events", hdls.eventLog.List, AuthSSE(mgo, ui, "event_log"), requireMongo(mgo))
-	router.HandleFunc("GET /api/v1/events/{id}", pathQuery(hdls.eventLog.Detail, "id"), auth, requireMongo(mgo))
-	router.HandleFunc("DELETE /api/v1/events/{id}", jsonForm(hdls.eventLog.Delete, "id"), auth, requireMongo(mgo))
-	router.HandleFunc("PATCH /api/v1/events/{id}", jsonForm(hdls.eventLog.Edit, "id"), auth, requireMongo(mgo))
-	router.HandleFunc("POST /api/v1/events/{id}/retry", jsonForm(hdls.eventLog.Retry, "id"), auth, requireMongo(mgo))
-	router.HandleFunc("GET /api/v1/dead-letters", hdls.dlq.List, auth, requireMongo(mgo))
-	router.HandleFunc("DELETE /api/v1/dead-letters/{id}", jsonForm(hdls.dlq.Delete, "id"), auth, requireMongo(mgo))
-	router.HandleFunc("POST /api/v1/dead-letters/{id}/retry", jsonForm(hdls.dlq.Retry, "uniqueId"), auth, requireMongo(mgo))
-	router.HandleFunc("GET /api/v1/workflows", hdls.workflow.List, auth)
-	router.HandleFunc("DELETE /api/v1/workflows/{id}", jsonForm(hdls.workflow.Delete, "id"), auth)
-	router.HandleFunc("GET /api/v1/users", hdls.user.List, auth, requireMongo(mgo))
-	router.HandleFunc("POST /api/v1/users", hdls.user.Add, auth, requireMongo(mgo))
-	router.HandleFunc("PATCH /api/v1/users/{id}", hdls.user.Edit, auth, requireMongo(mgo))
-	router.HandleFunc("DELETE /api/v1/users/{id}", hdls.user.Delete, auth, requireMongo(mgo))
-	router.HandleFunc("POST /api/v1/users/check-password", hdls.user.Check, auth, requireMongo(mgo))
-	router.HandleFunc("GET /api/v1/roles", hdls.role.List, auth, requireMongo(mgo))
-	router.HandleFunc("POST /api/v1/roles", hdls.role.Add, auth, requireMongo(mgo))
-	router.HandleFunc("PATCH /api/v1/roles/{id}", hdls.role.Edit, auth, requireMongo(mgo))
-	router.HandleFunc("DELETE /api/v1/roles/{id}", hdls.role.Delete, auth, requireMongo(mgo))
-	router.HandleFunc("GET /api/v1/pods", hdls.pod.List, auth)
-	router.HandleFunc("GET /api/v1/mongo", hdls.mongoInfo.Detail, auth, requireMongo(mgo))
-	router.HandleFunc("GET /api/v1/tenants", hdls.tenant.List, auth, requireMongo(mgo))
-	router.HandleFunc("GET /api/v1/tenants/{id}", hdls.tenant.Get, auth, requireMongo(mgo))
-	router.HandleFunc("POST /api/v1/tenants", hdls.tenant.Add, auth, requireMongo(mgo))
-	router.HandleFunc("PATCH /api/v1/tenants/{id}", hdls.tenant.Edit, auth, requireMongo(mgo))
-	router.HandleFunc("DELETE /api/v1/tenants/{id}", hdls.tenant.Delete, auth, requireMongo(mgo))
+	router.Stream("GET /api/v1/events", PermissionEventRead, "event_log", hdls.eventLog.List, requireMongo(mgo))
+	router.Protected("GET /api/v1/events/{id}", PermissionEventRead, pathQuery(hdls.eventLog.Detail, "id"), requireMongo(mgo))
+	router.Protected("DELETE /api/v1/events/{id}", PermissionEventDelete, jsonForm(hdls.eventLog.Delete, "id"), requireMongo(mgo))
+	router.Protected("PATCH /api/v1/events/{id}", PermissionEventEdit, jsonForm(hdls.eventLog.Edit, "id"), requireMongo(mgo))
+	router.Protected("POST /api/v1/events/{id}/retry", PermissionEventRetry, jsonForm(hdls.eventLog.Retry, "id"), requireMongo(mgo))
+	router.Protected("GET /api/v1/dead-letters", PermissionDLQRead, hdls.dlq.List, requireMongo(mgo))
+	router.Protected("DELETE /api/v1/dead-letters/{id}", PermissionDLQDelete, jsonForm(hdls.dlq.Delete, "id"), requireMongo(mgo))
+	router.Protected("POST /api/v1/dead-letters/{id}/retry", PermissionDLQRetry, jsonForm(hdls.dlq.Retry, "uniqueId"), requireMongo(mgo))
+	router.Protected("GET /api/v1/workflows", PermissionWorkflowRead, hdls.workflow.List)
+	router.Protected("DELETE /api/v1/workflows/{id}", PermissionWorkflowDelete, jsonForm(hdls.workflow.Delete, "id"))
+	router.Protected("GET /api/v1/users", PermissionUserRead, hdls.user.List, requireMongo(mgo))
+	router.Protected("POST /api/v1/users", PermissionUserAdd, hdls.user.Add, requireMongo(mgo))
+	router.Protected("PATCH /api/v1/users/{id}", PermissionUserEdit, hdls.user.Edit, requireMongo(mgo))
+	router.Protected("DELETE /api/v1/users/{id}", PermissionUserDelete, hdls.user.Delete, requireMongo(mgo))
+	router.Account("POST /api/v1/users/check-password", hdls.user.Check, requireMongo(mgo))
+	router.Protected("GET /api/v1/roles", PermissionRoleRead, hdls.role.List, requireMongo(mgo))
+	router.Protected("POST /api/v1/roles", PermissionRoleAdd, hdls.role.Add, requireMongo(mgo))
+	router.Protected("PATCH /api/v1/roles/{id}", PermissionRoleEdit, hdls.role.Edit, requireMongo(mgo))
+	router.Protected("DELETE /api/v1/roles/{id}", PermissionRoleDelete, hdls.role.Delete, requireMongo(mgo))
+	router.Protected("GET /api/v1/pods", PermissionHome, hdls.pod.List)
+	router.Protected("GET /api/v1/mongo", PermissionMongoInfo, hdls.mongoInfo.Detail, requireMongo(mgo))
+	router.Protected("GET /api/v1/tenants", PermissionTenantRead, hdls.tenant.List, requireMongo(mgo))
+	router.Protected("GET /api/v1/tenants/{id}", PermissionTenantRead, hdls.tenant.Get, requireMongo(mgo))
+	router.Protected("POST /api/v1/tenants", PermissionTenantAdd, hdls.tenant.Add, requireMongo(mgo))
+	router.Protected("PATCH /api/v1/tenants/{id}", PermissionTenantEdit, hdls.tenant.Edit, requireMongo(mgo))
+	router.Protected("DELETE /api/v1/tenants/{id}", PermissionTenantDelete, hdls.tenant.Delete, requireMongo(mgo))
 
 	return router
 }

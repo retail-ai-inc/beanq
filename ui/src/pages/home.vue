@@ -35,7 +35,7 @@
     <!-- Primary KPIs (minimal set) -->
     <div class="row g-3 mb-3">
       <div class="col-6 col-md-4 col-xl-2" v-for="kpi in primaryKpis" :key="kpi.key">
-        <div class="card kpi-card h-100 border-0 shadow-sm" :class="kpi.tone">
+        <div class="card kpi-card h-100 queue-card" :class="kpi.tone">
           <div class="card-body py-3">
             <div class="kpi-label text-muted small">{{ kpi.label }}</div>
             <div class="kpi-value" :class="kpi.valueClass">
@@ -51,7 +51,7 @@
     </div>
 
     <!-- Main chart: produce / consume -->
-    <div class="card border-0 shadow-sm mb-3">
+    <div class="card queue-card mb-3">
       <div class="card-body p-2">
         <div class="chart-h">
           <v-chart class="chart" ref="line1" :option="queuedMessagesOption" autoresize />
@@ -60,7 +60,7 @@
     </div>
 
     <!-- Queue status -->
-    <div class="card border-0 shadow-sm mb-3">
+    <div class="card queue-card mb-3">
       <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <h6 class="mb-0">Queue Status</h6>
@@ -78,7 +78,7 @@
           </div>
         </div>
         <div class="table-responsive">
-          <table class="table table-hover table-sm align-middle mb-0">
+          <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
                 <th>Channel / Topic</th>
@@ -139,14 +139,14 @@
     <!-- DLQ + health -->
     <div class="row g-3 mb-3">
       <div class="col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card queue-card h-100">
           <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <h6 class="mb-0">Recent Dead Letters (DLQ)</h6>
               <router-link to="/admin/log/dlq" class="small">All →</router-link>
             </div>
             <div class="table-responsive">
-              <table class="table table-sm align-middle mb-0">
+              <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
                     <th>ID</th>
@@ -172,36 +172,38 @@
         </div>
       </div>
       <div class="col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card queue-card h-100">
           <div class="card-body">
             <h6 class="mb-2">System Health</h6>
-            <table class="table table-sm align-middle mb-0">
-              <thead class="table-light">
-                <tr>
-                  <th>Component</th>
-                  <th>Status</th>
-                  <th>Detail</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(h, i) in healthRows" :key="i">
-                  <td>{{ h.name }}</td>
-                  <td>
-                    <span class="badge" :class="h.ok ? 'text-bg-success' : 'text-bg-warning'">
-                      {{ h.ok ? "Healthy" : "Attention" }}
-                    </span>
-                  </td>
-                  <td class="text-muted small">{{ h.detail }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Component</th>
+                    <th>Status</th>
+                    <th>Detail</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(h, i) in healthRows" :key="i">
+                    <td>{{ h.name }}</td>
+                    <td>
+                      <span class="badge" :class="h.ok ? 'text-bg-success' : 'text-bg-warning'">
+                        {{ h.ok ? "Healthy" : "Attention" }}
+                      </span>
+                    </td>
+                    <td class="text-muted small">{{ h.detail }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <!-- Advanced metrics -->
-    <div class="card border-0 shadow-sm mb-3">
+    <div class="card queue-card mb-3">
       <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <h6 class="mb-0">
@@ -217,7 +219,7 @@
         </div>
         <div class="row g-3 mb-3">
           <div class="col-6 col-md-4 col-xl-2" v-for="kpi in advancedMetricCards" :key="kpi.key">
-            <div class="card kpi-card h-100 border-0 shadow-sm metric-card" :class="kpi.tone">
+            <div class="card kpi-card h-100 queue-card metric-card" :class="kpi.tone">
               <div class="card-body py-3">
                 <div class="kpi-label text-muted small">{{ kpi.label }}</div>
                 <div class="kpi-value" :class="kpi.valueClass">{{ kpi.display }}</div>
@@ -236,7 +238,7 @@
           <div class="col-lg-6">
             <h6 class="small text-muted mb-2">Consumer Groups</h6>
             <div class="table-responsive">
-              <table class="table table-sm align-middle mb-0">
+              <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
                     <th>Group</th>
@@ -263,7 +265,7 @@
           <div class="col-lg-6">
             <h6 class="small text-muted mb-2">Hot Sequence orderKeys</h6>
             <div class="table-responsive">
-              <table class="table table-sm align-middle mb-0">
+              <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
                     <th>orderKey</th>
@@ -291,7 +293,7 @@
           <div class="col-lg-6">
             <h6 class="small text-muted mb-2">Delay Promote Lag</h6>
             <div class="table-responsive">
-              <table class="table table-sm align-middle mb-0">
+              <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
                     <th>Channel / Topic</th>
@@ -317,7 +319,7 @@
     </div>
 
     <!-- Nodes / infrastructure (Pod CPU & memory) — collapsed -->
-    <div class="card border-0 shadow-sm mb-3">
+    <div class="card queue-card mb-3">
       <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center py-2">
         <button
           class="btn btn-link text-decoration-none text-dark p-0 fw-semibold"
@@ -337,26 +339,28 @@
         </div>
         <div v-for="(item, index) in pods" :key="index" class="mb-3" :class="{ 'mb-0': index === pods.length - 1 }">
           <div class="fw-semibold mb-2">{{ item.hostName }}</div>
-          <table class="table table-sm mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Cpu Total</th>
-                <th>Cpu Percent</th>
-                <th>Memory Total</th>
-                <th>Memory Percent</th>
-                <th>Memory Used</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>{{ item.cpuCount }}</td>
-                <td>{{ item.cpuPercent }}(%)</td>
-                <td>{{ item.memoryTotal }}(GB)</td>
-                <td>{{ item.memoryPercent }}(%)</td>
-                <td>{{ item.memoryUsed }}(MB)</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Cpu Total</th>
+                  <th>Cpu Percent</th>
+                  <th>Memory Total</th>
+                  <th>Memory Percent</th>
+                  <th>Memory Used</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>{{ item.cpuCount }}</td>
+                  <td>{{ item.cpuPercent }}(%)</td>
+                  <td>{{ item.memoryTotal }}(GB)</td>
+                  <td>{{ item.memoryPercent }}(%)</td>
+                  <td>{{ item.memoryUsed }}(MB)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
@@ -960,9 +964,9 @@ async function loadMetrics() {
         : { text: "No latency samples in the selected window", left: "center", top: "middle", textStyle: { fontSize: 12, color: "#94a3b8", fontWeight: "normal" } },
       tooltip: { trigger: "axis" },
       legend: { data: ["P50", "P95", "P99"], top: 0 },
-      grid: { top: 36, left: 48, right: 16, bottom: 28, containLabel: true },
+      grid: { top: 36, left: 64, right: 16, bottom: 28, containLabel: true },
       xAxis: { type: "category", name: "", nameLocation: "middle", nameGap: 24, data: ["last 15m"], axisLine: { show: true, lineStyle: { color: "#cbd5e1" } }, axisTick: { show: true }, axisLabel: { color: "#94a3b8" } },
-      yAxis: { type: "value", name: "Latency (s)", nameLocation: "middle", nameGap: 42, min: 0, axisLine: { show: true, lineStyle: { color: "#cbd5e1" } }, axisTick: { show: true }, axisLabel: { formatter: (v) => v + " s" }, splitLine: { show: true, lineStyle: { color: "#f1f5f9" } } },
+      yAxis: { type: "value", name: "Latency (s)", nameLocation: "middle", nameGap: 30, nameTextStyle: { color: "#334155", fontSize: 13, fontWeight: 500 }, min: 0, axisLine: { show: true, lineStyle: { color: "#cbd5e1" } }, axisTick: { show: true }, axisLabel: { color: "#475569", fontSize: 12, margin: 10, formatter: (v) => v + " s" }, splitLine: { show: true, lineStyle: { color: "#f1f5f9" } } },
       series: [
         { name: "P50", type: "bar", data: [latency.p50 == null ? null : latency.p50] },
         { name: "P95", type: "bar", data: [latency.p95 == null ? null : latency.p95] },
@@ -1015,8 +1019,8 @@ watch(
   }
 );
 
+const dashboardStream = sseApi.CreateScope();
 function sseConnect() {
-  if (sse.value) sse.value.close();
   // Each SSE session is a fresh snapshot for the selected duration. Do not
   // append points from a previous session to the new chart.
   queues.value = [];
@@ -1024,90 +1028,80 @@ function sseConnect() {
   livePending.value = 0;
   liveTotal.value = 0;
   sseUrl.value = `dashboard/stream?duration=${execTime.value}`;
-  sse.value = sseApi.Init(sseUrl.value);
-  sse.value.onopen = () => {
-    connOk.value = true;
-  };
-  sse.value.addEventListener("dashboard", function (res) {
-    // Some browsers do not reliably fire EventSource.onopen when the
-    // authenticated stream immediately emits its first event. Receiving a
-    // dashboard event is definitive proof that the SSE connection is healthy.
-    connOk.value = true;
-    const { code, msg, data } = JSON.parse(res.data);
-    if (code === "1004") {
-      loginModal.value.error(new Error(msg));
-      sse.value.close();
-      connOk.value = false;
-      return;
-    }
-    if (code === "1111" && msg === "DONE") {
-      // The stream sends the historical snapshot in the DONE event. Keep it
-      // in the same buffer as incremental samples before rendering; otherwise
-      // the chart is rebuilt from an empty array even though SSE has data.
-      if (Array.isArray(data)) queues.value.push(...data);
-      else if (data && typeof data === "object") queues.value.push(data);
-      if (queues.value.length > 1000) {
-        queues.value.splice(0, queues.value.length - 1000);
+  sse.value = dashboardStream.Connect(sseUrl.value, {
+    event: "dashboard",
+    onOpen: () => { connOk.value = true; },
+    onEvent: (res) => {
+      // Some browsers do not reliably fire EventSource.onopen when the
+      // authenticated stream immediately emits its first event. Receiving a
+      // dashboard event is definitive proof that the SSE connection is healthy.
+      connOk.value = true;
+      const { code, msg, data } = JSON.parse(res.data);
+      if (code === "1004") {
+        loginModal.value.error(new Error(msg));
+        dashboardStream.Stop();
+        connOk.value = false;
+        return;
       }
-      queuesCount.value = queues.value.length;
-      sse.value.close();
-      queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
-      lastUpdate.value = "Updated " + new Date().toLocaleTimeString();
-      setTimeout(sseConnect, 3000);
-      return;
-    }
-    if (data == null) {
-      queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
-    } else {
-      if (Array.isArray(data)) queues.value.push(...data);
-      else if (typeof data === "object") queues.value.push(data);
-      // Keep only the most recent 1000 samples in the chart window.
-      if (queues.value.length > 1000) {
-        queues.value.splice(0, queues.value.length - 1000);
+      if (code === "1111" && msg === "DONE") {
+        // The stream sends the historical snapshot in the DONE event. Keep it
+        // in the same buffer as incremental samples before rendering; otherwise
+        // the chart is rebuilt from an empty array even though SSE has data.
+        if (Array.isArray(data)) queues.value.push(...data);
+        else if (data && typeof data === "object") queues.value.push(data);
+        if (queues.value.length > 1000) {
+          queues.value.splice(0, queues.value.length - 1000);
+        }
+        queuesCount.value = queues.value.length;
+        dashboardStream.Close();
+        queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
+        lastUpdate.value = "Updated " + new Date().toLocaleTimeString();
+        dashboardStream.Retry(sseConnect, 3000);
+        return;
       }
-      queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
-    }
+      if (data == null) {
+        queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
+      } else {
+        if (Array.isArray(data)) queues.value.push(...data);
+        else if (typeof data === "object") queues.value.push(data);
+        // Keep only the most recent 1000 samples in the chart window.
+        if (queues.value.length > 1000) {
+          queues.value.splice(0, queues.value.length - 1000);
+        }
+        queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
+      }
+    },
+    onError: () => { connOk.value = false; dashboardStream.Retry(sseConnect, 1500); }
   });
-  sse.value.onerror = (err) => {
-    console.log(err);
-    connOk.value = false;
-    sse.value.close();
-    setTimeout(sseConnect, 1500);
-  };
 }
 
 let [ssePod] = [ref(null)];
+const podsStream = sseApi.CreateScope();
 function getPods() {
-  if (ssePod.value) ssePod.value.close();
-  ssePod.value = sseApi.Init(`dashboard/pods/stream`);
-  ssePod.value.onopen = () => {
-    console.log("pods connect success");
-  };
-  ssePod.value.addEventListener("pods", function (res) {
-    const { code, msg, data } = JSON.parse(res.data);
-    if (code === "1004") {
-      loginModal.value.error(new Error(msg));
-      sse.value?.close();
-      return;
-    }
-    pods.value = data
-      .map((item) => {
-        try {
-          return JSON.parse(item);
-        } catch (e) {
-          return undefined;
-        }
-      })
-      .filter(
-        (item) =>
-          item !== undefined && item !== null && item !== "" && Object.keys(item).length !== 0
-      );
+  ssePod.value = podsStream.Connect(`dashboard/pods/stream`, {
+    event: "pods",
+    onEvent: (res) => {
+      const { code, msg, data } = JSON.parse(res.data);
+      if (code === "1004") {
+        loginModal.value.error(new Error(msg));
+        podsStream.Stop();
+        return;
+      }
+      pods.value = data
+        .map((item) => {
+          try {
+            return JSON.parse(item);
+          } catch (e) {
+            return undefined;
+          }
+        })
+        .filter(
+          (item) =>
+            item !== undefined && item !== null && item !== "" && Object.keys(item).length !== 0
+        );
+    },
+    onError: () => { podsStream.Retry(getPods, 1500); }
   });
-  ssePod.value.onerror = (err) => {
-    console.log(err);
-    ssePod.value.close();
-    setTimeout(getPods, 1500);
-  };
 }
 
 onMounted(() => {
@@ -1129,8 +1123,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  if (sse.value) sse.value.close();
-  if (ssePod.value) ssePod.value.close();
+  dashboardStream.Stop();
+  podsStream.Stop();
   if (resizeObserver) resizeObserver.disconnect();
 });
 </script>
@@ -1171,6 +1165,14 @@ onUnmounted(() => {
   border-radius: 50%;
   background: currentColor;
   display: inline-block;
+}
+
+.queue-card {
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  box-shadow:
+    0 -1px 4px rgba(0, 0, 0, 0.025),
+    0 2px 4px rgba(0, 0, 0, 0.03),
+    0 0 2px rgba(0, 0, 0, 0.018);
 }
 
 .kpi-card {
@@ -1239,5 +1241,73 @@ onUnmounted(() => {
 
 .card-header .btn-link:hover {
   color: #0d6efd !important;
+}
+
+/* Shared dashboard table treatment, matching the queue list. */
+.table-responsive {
+  border: 1px solid #edf0f3;
+  border-radius: 0.625rem;
+}
+
+.table {
+  --bs-table-border-color: #edf0f3;
+  --bs-table-hover-bg: rgba(13, 110, 253, 0.035);
+  font-size: 0.875rem;
+}
+
+.table thead {
+  --bs-table-bg: #f8f9fb;
+  --bs-table-color: #64748b;
+}
+
+.table thead th {
+  padding: 0.625rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody th,
+.table tbody td {
+  padding: 0.875rem 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom-width: 0;
+}
+
+.table strong {
+  font-weight: 600;
+}
+
+.table .small {
+  font-size: inherit;
+}
+
+.table .badge.text-bg-success {
+  background-color: rgba(25, 135, 84, 0.08) !important;
+  color: #198754 !important;
+}
+
+.table .badge.text-bg-danger {
+  background-color: rgba(220, 53, 69, 0.08) !important;
+  color: #dc3545 !important;
+}
+
+.table .badge.text-bg-warning {
+  background-color: rgba(255, 193, 7, 0.15) !important;
+  color: #997404 !important;
+}
+
+@media (max-width: 575.98px) {
+  .table thead th {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .table tbody th,
+  .table tbody td {
+    padding: 0.75rem;
+  }
 }
 </style>

@@ -1,4 +1,37 @@
+const rolePermissionRevision = Vue.ref(0);
+
 const roleApi = {
+    Permissions(){
+        void rolePermissionRevision.value;
+        const stored = Storage.GetItem("roles");
+        if (!stored) return [];
+        try {
+            const roles = JSON.parse(stored);
+            if (Array.isArray(roles)) return roles.filter(Number.isInteger);
+        } catch (_) {}
+        // Read existing comma-separated browser storage until the next session refresh.
+        return String(stored).split(",").filter(value => value.trim() !== "")
+            .map(Number).filter(Number.isInteger);
+    },
+    HasPermission(id){
+        void rolePermissionRevision.value;
+        return Storage.GetItem("isRoot") === "1" || this.Permissions().includes(id);
+    },
+    SetSession(session){
+        Storage.SetItem("roles", JSON.stringify(session.roles || []));
+        Storage.SetItem("isRoot", session.isRoot === true ? "1" : "0");
+        rolePermissionRevision.value++;
+    },
+    async RefreshSession(){
+        try {
+            const session = await request.get("auth/me");
+            this.SetSession(session);
+            return session;
+        } catch (error) {
+            this.SetSession({roles: [], isRoot: false});
+            throw error;
+        }
+    },
     List(page,pageSize){
 		return request.get(`roles?page=${page}&pageSize=${pageSize}`);
     },

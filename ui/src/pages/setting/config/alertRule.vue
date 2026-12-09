@@ -1,15 +1,14 @@
 <template>
   <div class="tab-pane fade" id="alert-rule-pane" role="tabpanel" aria-labelledby="rule-tab" tabindex="0">
     <div class="container">
-      <div class="row g-3 align-items-center m-2">
+      <div class="row g-3 align-items-center m-2 rule-step">
         <div class="col">
           <div style="padding: .3rem 0">
             <span class="cond-pre">WHEN:</span>
             <span style="font-size: .95rem"> an event is captured by Beanq and all of the following happens</span>
           </div>
 
-          <div class="d-flex justify-content-between align-items-center m-1 p-2 rounded-2"
-               style="background: #fbfbfc;border: 1px solid #ccc;"
+          <div class="d-flex justify-content-between align-items-center m-1 p-2 rounded-2 rule-entry"
                v-for="(item,index) in rules.when"
                :key="index"
           >
@@ -36,14 +35,13 @@
           </div>
         </div>
       </div>
-      <div class="row g-3 align-items-center m-2">
+      <div class="row g-3 align-items-center m-2 rule-step">
         <div class="col">
           <div style="padding: .3rem 0">
             <span class="cond-pre">IF:</span>
             <span style="font-size: .95rem">these filters match</span>
           </div>
-          <div class="d-flex justify-content-between  align-items-center m-1 p-2 rounded-2"
-               style="background: #fbfbfc;border: 1px solid #ccc;"
+          <div class="d-flex justify-content-between  align-items-center m-1 p-2 rounded-2 rule-entry"
                v-for="(item,index) in rules.if" :key="index"
           >
             <div>
@@ -92,14 +90,13 @@
 
         </div>
       </div>
-      <div class="row g-3 align-items-center m-2">
+      <div class="row g-3 align-items-center m-2 rule-step">
         <div class="col">
           <div style="padding: .3rem 0">
             <span class="cond-pre">THEN:</span>
             <span style="font-size: .95rem">perform these actions</span>
           </div>
-          <div class="d-flex justify-content-between align-items-center m-1 p-2 rounded-2"
-               style="background: #fbfbfc;border: 1px solid #ccc;"
+          <div class="d-flex justify-content-between align-items-center m-1 p-2 rounded-2 rule-entry"
                v-for="(item,index) in rules.then" :key="index"
           >
             <div class="container">
@@ -111,7 +108,7 @@
                 </div>
               </div>
               <div class="row" v-if="item.key==='slack'">
-                <div class="d-flex">
+                <div class="d-flex notification-fields">
                   <span class="d-flex align-items-center" style="white-space: nowrap">Send a notification to the</span>
                   <span  class="d-flex align-items-center">
                     <select id="disabledSelect" class="form-select" v-model="item.parameters.workSpace">
@@ -158,7 +155,7 @@
 
         </div>
       </div>
-      <button type="button" class="btn btn-success m-3" @click="onTestNotify" style="margin-top: 2rem;">Send Test Notification</button>
+      <button v-if="canTestNotify()" type="button" class="btn btn-success m-3" @click="onTestNotify" style="margin-top: 2rem;">Send Test Notification</button>
     </div>
     <Btoast :id="toastId" ref="toastRef"></Btoast>
   </div>
@@ -214,6 +211,7 @@ onMounted(async()=>{
   await channels();
 })
 
+const canTestNotify = () => roleApi.HasPermission(31);
 const onTestNotify = async()=>{
   emit('onTestNotify',rules.value.then);
 }

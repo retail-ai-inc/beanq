@@ -77,15 +77,6 @@ func TestAuthTokenPrefersSessionCookie(t *testing.T) {
 	}
 }
 
-func TestPermissionComesFromRoutePattern(t *testing.T) {
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodDelete, "/api/v1/users/123", nil)
-	req.Pattern = "DELETE /api/v1/users/{id}"
-	req.Header.Set("X-Role-Id", "1")
-	if got := permissionForRequest(req); got != 24 {
-		t.Fatalf("expected server permission 24, got %d", got)
-	}
-}
-
 func TestClearSSEWriteDeadline(t *testing.T) {
 	w := &deadlineRecorder{ResponseRecorder: httptest.NewRecorder(), deadline: time.Now()}
 	if err := clearSSEWriteDeadline(w); err != nil {

@@ -1,14 +1,26 @@
 <template>
   <div class="event">
 
-    <div class="container-fluid">
+    <div class="container-fluid event-content">
+      <header class="event-page-header">
+        <div>
+          <h5>Event Logs</h5>
+          <p>Inspect message activity, filter events and manage individual records.</p>
+        </div>
+        <span class="page-context">Message / Event</span>
+      </header>
       <!--search-->
       <Search :form="form" @search="search"/>
-      <Spinner v-if="loading"/>
+      <Spinner v-if="loading" class="log-loading-state"/>
       <!--search end-->
-      <div class="d-flex flex-row justify-content-end">
+      <section class="event-results" aria-label="Event records">
+      <div class="log-toolbar">
+        <div class="results-heading">
+          <h6>Event records</h6>
+          <span>{{ eventLogs.length }} on this page</span>
+        </div>
         <Pagination :page="page" :total="total" :cursor="cursor" @changePage="changePage"/>
-        <select class="form-select form-select-sm" aria-label=".form-select-sm example" style="height:35px;width:8%;margin-left: 10px;" @change="changeItem">
+        <select class="form-select form-select-sm page-size-select" aria-label="Records per page"  @change="changeItem">
           <option :selected="pageSize===10" value="10">10 / page</option>
           <option value="20"  :selected="pageSize === 20" >20 / page</option>
           <option value="50" :selected="pageSize===50">50 / page</option>
@@ -16,11 +28,10 @@
         </select>
       </div>
 
-      <hr>
       <div class="row">
         <div class="col-12">
           <div class="table-responsive">
-            <table class="table table-striped table-hover" style="table-layout: auto;">
+            <table class="table table-hover align-middle mb-0">
               <thead>
                 <tr>
                   <th scope="col" class="text-nowrap">#</th>
@@ -35,18 +46,23 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(item, key) in eventLogs" :key="key" style="height: 2rem;line-height:2rem">
+                <tr v-if="!loading && eventLogs.length === 0">
+                  <td colspan="9" class="empty-state-cell">
+                    <NoMessage class="log-empty-state"/>
+                  </td>
+                </tr>
+                <tr v-for="(item, key) in eventLogs" :key="key">
                   <td>{{item.auto_id}}</td>
-                  <td class="">
+                  <td class="message-id-cell">
                     <Copy :text="item.id" />
                   </td>
                   <td>{{item.channel}}</td>
-                  <td><div @click="filter(item.topic)" style="cursor: copy">{{item.topic}}</div></td>
-                  <td>{{item.moodType}}</td>
+                  <td><div @click="filter(item.topic)" class="topic-filter" style="cursor: copy">{{item.topic}}</div></td>
+                  <td><span class="type-badge">{{item.moodType}}</span></td>
                   <td class="text-center">
-                    <span v-if="item.status == 'success'" class="text-success">{{item.status}}</span>
-                    <span v-else-if="item.status == 'failed'" class="text-danger">{{item.status}}</span>
-                    <span v-else-if="item.status == 'published'" class="text-warning">{{item.status}}</span>
+                    <span v-if="item.status == 'success'" class="status-badge status-success">{{item.status}}</span>
+                    <span v-else-if="item.status == 'failed'" class="status-badge status-failed">{{item.status}}</span>
+                    <span v-else-if="item.status == 'published'" class="status-badge status-published">{{item.status}}</span>
                   </td>
                   <td>
                     <TimeToolTips :past-time="item.addTime" />
@@ -54,7 +70,7 @@
                   <td>
                     <More :payload="item.payload" />
                   </td>
-                  <td class="text-center text-nowrap">
+                  <td class="text-center text-nowrap action-cell">
                     <RetryIcon @action="retryModal(item)" style="margin: 0 .25rem"/>
                     <EditIcon @action="editModal(item)"/>
                     <DeleteIcon @action="deleteModal(item)" style="margin:0 .25rem;"/>
@@ -67,16 +83,18 @@
         </div>
       </div>
 
-      <div class="d-flex flex-row justify-content-end">
+      <div class="log-toolbar log-toolbar-footer">
         <Pagination :page="page" :total="total" :cursor="cursor" @changePage="changePage"/>
-        <select class="form-select form-select-sm" aria-label=".form-select-sm example"
-                style="height:35px;width:8%;margin-left: 10px;" @change="changeItem">
+        <select class="form-select form-select-sm page-size-select" aria-label="Records per page"
+                 @change="changeItem">
           <option :selected="pageSize===10" value="10">10 / page</option>
           <option value="20"  :selected="pageSize === 20" >20 / page</option>
           <option value="50" :selected="pageSize===50">50 / page</option>
           <option value="100" :selected="pageSize===100">100 / page</option>
         </select>
       </div>
+
+      </section>
 
       <!--edit modal-->
       <EditAction :label="infoDetailLabel" :id="showInfoDetail" :data="detail" @action="editInfo"></EditAction>
@@ -118,6 +136,7 @@ import More from "../../components/more.vue";
 import TimeToolTips from "../../components/timeToolTips.vue";
 import Copy from "../../components/copy.vue";
 import Spinner from "../../components/spinner.vue";
+import NoMessage from "../../components/noMessage.vue";
 
 
 const [eventBtoastId,eventRef] = [ref("eventBtoastId"),ref(null)];
@@ -320,42 +339,37 @@ function detailEvent(item){
 }
 
 const loading = ref(false);
+let loadingTimer = null;
 
-function initEventSource(url){
+const eventStream = sseApi.CreateScope();
+function initEventSource(url) {
+  data.sseEvent = eventStream.Connect(url, {
+    event: "event_log",
+    onEvent: (res) => {
+      let body =  JSON.parse(res.data);
 
-  if (data.sseEvent){
-    data.sseEvent.close();
-  }
-  data.sseEvent = sseApi.Init(url);
-  data.sseEvent.onopen = () =>{
-    console.log("handshake success");
-  }
-  data.sseEvent.onerror = (err)=>{
-    console.log(err.error);
-  }
-  data.sseEvent.addEventListener("event_log", async function(res){
-    let body =  JSON.parse(res.data);
+      if (body.code === "1004"){
+        loginModal.value.error(new Error(body.msg));
+          eventStream.Stop();
+          return
+        }
+        clearTimeout(loadingTimer);
+        loadingTimer = setTimeout(()=>{
+          loading.value = false;
+        },500);
+        let ndata = body.data.data || [];
+        ndata = ndata.map((item,index)=>{
+          return {
+            ...item,
+            auto_id:(data.page-1) * data.pageSize + index + 1
+          }
+        })
 
-	if (body.code === "1004"){
-	  loginModal.value.error(new Error(body.msg));
-      data.sseEvent.close();
-      return
-    }
-    setTimeout(()=>{
-      loading.value = false;
-    },500);
-    let ndata = body.data.data || [];
-    ndata = ndata.map((item,index)=>{
-      return {
-        ...item,
-        auto_id:(data.page-1) * data.pageSize + index + 1
-      }
-    })
-
-    data.eventLogs = ndata;
-    data.page =  body.data.cursor;
-    data.total = body.data.total;
-  })
+        data.eventLogs = ndata;
+        data.page =  body.data.cursor;
+        data.total = body.data.total;
+    },
+  });
 }
 
 onMounted(async()=>{
@@ -377,23 +391,259 @@ onMounted(async()=>{
 onUnmounted(()=>{
   Storage.SetItem("page",1);
   Storage.SetItem("pageSize",10);
-	data.sseEvent?.close();
+	eventStream.Stop();
+  clearTimeout(loadingTimer);
 })
 
 const {eventLogs,form,page,pageSize,total,cursor,detail,retryLabel,showRetryModal,deleteLabel,showDeleteModal,infoDetailLabel,showInfoDetail} = toRefs(data);
 
 </script>
 <style scoped>
-.event{
+.event {
   transition: opacity 0.5s ease;
   opacity: 1;
 }
-.table th, .table td {
-  vertical-align: middle;
+
+.event-content {
+  padding: 0;
 }
-.custom-popover{
-  .popover-header{
-    background-color: #fff3cd;
+
+.event-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.event-page-header h5 {
+  margin: 0 0 0.375rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.event-page-header p {
+  margin: 0;
+  color: #6c757d;
+  font-size: 0.875rem;
+}
+
+.page-context {
+  padding: 0.375rem 0.625rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.event-results {
+  margin-top: 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow:
+    0 -1px 4px rgba(0, 0, 0, 0.025),
+    0 2px 4px rgba(0, 0, 0, 0.03),
+    0 0 2px rgba(0, 0, 0, 0.018);
+}
+
+.log-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+.results-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.625rem;
+  margin-right: auto;
+}
+
+.results-heading h6 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.results-heading > span {
+  color: #6c757d;
+  font-size: 0.75rem;
+}
+
+.log-toolbar-footer {
+  border-top: 1px solid #edf0f3;
+}
+
+.page-size-select {
+  flex: 0 0 auto;
+  width: 112px;
+  min-height: 34px;
+  border-color: #e2e8f0;
+  border-radius: 6px;
+  color: #475569;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.log-toolbar :deep(.pagination) {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.log-toolbar :deep(.page-link) {
+  --bs-pagination-padding-x: 0.625rem;
+  --bs-pagination-padding-y: 0.375rem;
+  --bs-pagination-font-size: 0.8125rem;
+  --bs-pagination-color: #64748b;
+  --bs-pagination-border-color: #e2e8f0;
+  --bs-pagination-hover-color: #0d6efd;
+  --bs-pagination-hover-bg: #f8f9fb;
+  --bs-pagination-hover-border-color: #e2e8f0;
+  --bs-pagination-active-bg: #eff6ff;
+  --bs-pagination-active-color: #0d6efd;
+  --bs-pagination-active-border-color: #bfdbfe;
+}
+
+.table {
+  --bs-table-border-color: #edf0f3;
+  --bs-table-hover-bg: rgba(13, 110, 253, 0.035);
+  font-size: 0.875rem;
+}
+
+.table thead {
+  --bs-table-bg: #f8f9fb;
+  --bs-table-color: #64748b;
+}
+
+.table thead th {
+  padding: 0.625rem 1rem;
+  border-top: 1px solid #edf0f3;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody td {
+  padding: 0.875rem 1rem;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.table tr > :first-child {
+  padding-left: 1.25rem;
+}
+
+.table tr > :last-child {
+  padding-right: 1.25rem;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom-width: 0;
+}
+
+.message-id-cell {
+  color: #64748b;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.8125rem;
+}
+
+.topic-filter {
+  color: #0d6efd;
+  font-weight: 500;
+}
+
+.topic-filter:hover {
+  color: #0a58ca;
+  text-decoration: underline;
+}
+
+.type-badge,
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-radius: 5px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.type-badge {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.status-success {
+  background: rgba(25, 135, 84, 0.08);
+  color: #198754;
+}
+
+.status-failed {
+  background: rgba(220, 53, 69, 0.08);
+  color: #dc3545;
+}
+
+.status-published {
+  background: rgba(255, 193, 7, 0.15);
+  color: #997404;
+}
+
+.action-cell :deep(.btn) {
+  --bs-btn-color: #64748b;
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: #e2e8f0;
+  --bs-btn-hover-color: #0d6efd;
+  --bs-btn-hover-bg: #eff6ff;
+  --bs-btn-hover-border-color: #bfdbfe;
+  --bs-btn-active-color: #0d6efd;
+  --bs-btn-active-bg: #dbeafe;
+  --bs-btn-active-border-color: #bfdbfe;
+  border-radius: 6px;
+}
+
+.action-cell :deep(.btn-danger) {
+  --bs-btn-color: #b4545e;
+  --bs-btn-hover-color: #dc3545;
+  --bs-btn-hover-bg: #fff1f2;
+  --bs-btn-hover-border-color: #fecdd3;
+  --bs-btn-active-color: #dc3545;
+  --bs-btn-active-bg: #ffe4e6;
+  --bs-btn-active-border-color: #fecdd3;
+}
+
+.action-cell :deep(.btn:focus-visible) {
+  outline: 2px solid #0d6efd;
+  outline-offset: 2px;
+}
+
+@media (max-width: 767.98px) {
+  .event-page-header {
+    align-items: flex-start;
+    flex-direction: column;
   }
+
+  .log-toolbar {
+    padding: 0.875rem;
+  }
+
+  .results-heading {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event {
+    transition: none;
+  }
+}
+.table tbody .empty-state-cell {
+  padding: 0;
+  --bs-table-hover-bg: transparent;
 }
 </style>

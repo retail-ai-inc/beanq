@@ -69,15 +69,20 @@ const {nodes, activeNodeId} = toRefs(data);
 }
 .icon-monitor {
   width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
   margin-right: 0.5rem;
 }
 .brand-link {
   color: #B197FC;
-  border-bottom: 1px solid #4b545c;
+  border-bottom: 1px solid #334155;
+  height: var(--main-header-height, 60px);
+  box-sizing: border-box;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   font-size: 1.15rem;
-  padding: 0.85rem .5rem;
+  padding: 0 .5rem;
   transition: width .3s ease-in-out;
   white-space: nowrap;
   overflow: hidden;
@@ -92,7 +97,8 @@ const {nodes, activeNodeId} = toRefs(data);
   --back-color:#3d9970
 }
 .sidebar {
-  height: calc(100vh - (3.5rem + 1px));
+  flex: 1;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   padding: 0 .5rem;
