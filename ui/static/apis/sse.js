@@ -45,7 +45,7 @@ const sseApi = {
 		if (typeof url !== "string" || url.trim() === "") {
 			throw new TypeError("SSE URL must be a non-empty string");
 		}
-		return new EventSource(`/api/v1/${url}`, {withCredentials:true});
+		return new EventSource(uiURL(`api/v1/${url}`).href, {withCredentials:true});
     }
 }
 

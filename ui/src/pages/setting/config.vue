@@ -87,7 +87,7 @@ import Slack from "./config/slack.vue";
 
 const [noticeId,loginModal] = [ref("configBackdrop"),ref("loginModal")];
 const [toastId,toastRef] = [ref("toast-" + Math.random().toString(36)),ref("toastRef")]
-const googleCallback = `${window.location.origin}/callback`;
+const googleCallback = uiURL("api/v1/auth/google/callback").href;
 
 const form = ref({
   google:{

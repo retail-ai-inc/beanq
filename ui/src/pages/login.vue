@@ -214,7 +214,7 @@ async function login(username,password,expiredTimeBool, recaptchaToken){
 
 function googleLogin(){
 	rememberLoginRedirect(useRe.currentRoute.value.query.redirect);
-	window.location.href="/api/v1/auth/google"
+	window.location.href = uiURL("api/v1/auth/google").href;
 }
 
 const {user,title} = toRefs(formData);

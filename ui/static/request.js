@@ -1,6 +1,10 @@
 
+function uiURL(path) {
+    return new URL(path, window.BEANQ_BASE_URL || new URL("./", window.location.href));
+}
+
 const request = axios.create({
-	baseURL:"api/v1/",
+	baseURL:uiURL("api/v1/").href,
 	withCredentials:true,
 	timeout:5000,
     //responseType: 'json',
@@ -102,7 +106,7 @@ function redirectToLogin() {
 	const redirect = rememberLoginRedirect(currentRoutePath());
 	Storage.Clear();
 	const loginHash = redirect
-		? "/#/login?redirect=" + encodeURIComponent(redirect)
-		: "/#/login";
-	window.location.replace(loginHash);
+		? "#/login?redirect=" + encodeURIComponent(redirect)
+		: "#/login";
+	window.location.replace(uiURL(loginHash).href);
 }

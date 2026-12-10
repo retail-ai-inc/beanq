@@ -84,7 +84,7 @@ const action = async function (){
     }
 
   }catch (e) {
-    window.location.href = "/login";
+    redirectToLogin();
     console.log(e)
   }
   emits("action");
