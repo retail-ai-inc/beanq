@@ -178,10 +178,8 @@ const list = async () => {
     let res = await configApi.getConfig();
 
     if(res?.google){
-      if(res.google.callBackUrl === ""){
-        res.google.callBackUrl = googleCallback;
-      }
-      form.value.google = res.google;
+      // The read-only callback field follows the current public UI address.
+      form.value.google = {...res.google, callBackUrl: googleCallback};
     }
     if(res?.googleReCAPTCHA){
       form.value.googleRecaptcha = res.googleReCAPTCHA;

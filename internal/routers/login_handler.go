@@ -199,6 +199,8 @@ func (t *Login) GoogleCallBack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	http.SetCookie(w, &http.Cookie{Name: "beanq_oauth_state", Path: googleOAuthCookiePath(config.Google.CallBackUrl), MaxAge: -1, HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode})
+
 	auth, err := googleAuth.New(config.Google.ClientId, config.Google.ClientSecret, config.Google.CallBackUrl)
 	if err != nil {
 		res.Code = berror.InternalServerErrorCode
@@ -259,7 +261,6 @@ func (t *Login) GoogleCallBack(w http.ResponseWriter, r *http.Request) {
 		_ = res.Json(w, http.StatusInternalServerError)
 		return
 	}
-	http.SetCookie(w, &http.Cookie{Name: "beanq_oauth_state", Path: googleOAuthCookiePath(config.Google.CallBackUrl), MaxAge: -1, HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode})
 	redirectURL := googleLoginRedirect(callbackURL)
 
 	w.Header().Set("Content-Type", "text/html;charset=UTF-8")
