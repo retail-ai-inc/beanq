@@ -1,6 +1,6 @@
 
 const request = axios.create({
-	baseURL:"/api/v1/",
+	baseURL:"api/v1/",
 	withCredentials:true,
 	timeout:5000,
     //responseType: 'json',
