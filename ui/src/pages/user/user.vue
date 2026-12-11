@@ -347,7 +347,7 @@ async function editUser(){
       loginModal.value.error(new Error(e));
       return
     }
-    toastRef.value.show(e.error);
+    toastRef.value.show(e.message);
   }
 }
 
