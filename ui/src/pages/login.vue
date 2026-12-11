@@ -122,6 +122,7 @@ onMounted(async ()=>{
       msg.value = error.response?.data?.msg || error.message;
       return;
     }
+    IdleLock.Reset();
     Storage.SetItem("authenticated","1");
     useRe.replace(takeLoginRedirect(redirect));
     return;
@@ -194,6 +195,7 @@ async function onSubmit(event){
 async function login(username,password,expiredTimeBool, recaptchaToken){
   try{
     let res = await loginApi.Login(username,password,expiredTimeBool, recaptchaToken);
+	IdleLock.Reset();
 	Storage.SetItem("authenticated","1");
     roleApi.SetSession(res);
     Storage.SetItem("nodeId",res.nodeId);
@@ -214,7 +216,7 @@ async function login(username,password,expiredTimeBool, recaptchaToken){
 
 function googleLogin(){
 	rememberLoginRedirect(useRe.currentRoute.value.query.redirect);
-	window.location.href="/api/v1/auth/google"
+	window.location.href = uiURL("api/v1/auth/google").href;
 }
 
 const {user,title} = toRefs(formData);

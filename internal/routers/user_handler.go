@@ -192,17 +192,30 @@ func (t *User) Check(w http.ResponseWriter, r *http.Request) {
 	}
 	pwd := input.Password
 
-	if username == t.ui.Root.UserName && pwd == t.ui.Root.Password {
-		_ = res.Json(w, http.StatusOK)
+	if pwd == "" {
+		writeAPIError(w, http.StatusForbidden, berror.UnauthorizedCode, "incorrect password")
 		return
 	}
-
-	if _, err := t.mgo.CheckUser(r.Context(), username, pwd); err == nil {
-		_ = res.Json(w, http.StatusOK)
+	if username == t.ui.Root.UserName {
+		if pwd == t.ui.Root.Password {
+			_ = res.Json(w, http.StatusOK)
+		} else {
+			writeAPIError(w, http.StatusForbidden, berror.UnauthorizedCode, "incorrect password")
+		}
 		return
 	}
-	res.Code = berror.AuthExpireCode
-	res.Msg = "Unauthorized"
-	res.Data = "Unauthorized"
-	_ = res.Json(w, http.StatusUnauthorized)
+	if t.mgo == nil {
+		writeAPIError(w, http.StatusServiceUnavailable, berror.InternalServerErrorCode, "mongo is not configured")
+		return
+	}
+	valid, err := t.mgo.CheckPassword(r.Context(), username, pwd)
+	if err != nil {
+		writeAPIError(w, http.StatusServiceUnavailable, berror.InternalServerErrorCode, "unable to verify password")
+		return
+	}
+	if !valid {
+		writeAPIError(w, http.StatusForbidden, berror.UnauthorizedCode, "incorrect password")
+		return
+	}
+	_ = res.Json(w, http.StatusOK)
 }

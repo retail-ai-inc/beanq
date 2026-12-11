@@ -1,15 +1,20 @@
 <template>
-  <div class="wrapper">
+  <LockScreen v-if="locked" />
+  <div v-else class="wrapper">
     <HeaderLayout :hlang="hlang" :nav="nav" @action="action"></HeaderLayout>
     <SidebarLayout></SidebarLayout>
     <ContentLayout></ContentLayout>
-    <En/>
-    <Ja/>
   </div>
+  <En/>
+  <Ja/>
 </template>
 
 <script setup>
-import {ref,onMounted} from "vue";
+import {ref,onMounted,onUnmounted} from "vue";
+import LockScreen from "./lockScreen.vue";
+const locked = ref(IdleLock.IsLocked());
+const unsubscribe = IdleLock.Subscribe(value => { locked.value = value; });
+onUnmounted(unsubscribe);
 
 import HeaderLayout from "./header.vue";
 import SidebarLayout from "./sidebar.vue";

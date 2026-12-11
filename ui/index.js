@@ -38,7 +38,7 @@
       const res = await fetch(resourceURL, {cache: "no-cache", credentials: "same-origin"});
 
       if ( !res.ok ){
-		if (res.status === 403 && typeof redirectToLogin === "function") {
+		if ((res.status === 401 || res.status === 403) && typeof redirectToLogin === "function") {
 			redirectToLogin();
 		}
         throw Object.assign(new Error(res.statusText + ' ' + url), { res });
@@ -100,7 +100,7 @@
 
   // router
   const router = VueRouter.createRouter({
-    history: VueRouter.createWebHashHistory(),
+    history: VueRouter.createWebHashHistory(uiURL("").pathname),
     routes: [
       {path:'/',redirect:'/admin/home'},
       adminRoute,
@@ -108,7 +108,12 @@
     ],
   });
   router.beforeEach(async (to) => {
-    if (to.path === "/login") return true;
+    if (to.path === "/login") {
+      IdleLock.Stop();
+      return true;
+    }
+    IdleLock.Start();
+    if (IdleLock.IsLocked() && router.currentRoute.value.path.startsWith("/admin")) return false;
     try {
       await roleApi.RefreshSession();
       Storage.SetItem("authenticated", "1");
@@ -149,8 +154,8 @@
 })().catch(ex => console.log(ex))
 
 function resolveLoaderURL(resource) {
-	const url = new URL(resource, window.location.href);
-	const allowedPath = url.pathname.startsWith("/src/") || url.pathname.startsWith("/static/");
+	const url = uiURL(resource);
+	const allowedPath = url.pathname.startsWith(uiURL("src/").pathname) || url.pathname.startsWith(uiURL("static/").pathname);
 	if (url.origin !== window.location.origin || !allowedPath || url.pathname.includes("..")) {
 		throw new TypeError(`Unsupported UI resource: ${resource}`);
 	}

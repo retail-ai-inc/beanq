@@ -1,6 +1,10 @@
 
+function uiURL(path) {
+    return new URL(path, window.BEANQ_BASE_URL || new URL("./", window.location.href));
+}
+
 const request = axios.create({
-	baseURL:"/api/v1/",
+	baseURL:uiURL("api/v1/").href,
 	withCredentials:true,
 	timeout:5000,
     //responseType: 'json',
@@ -8,7 +12,11 @@ const request = axios.create({
 })
 request.interceptors.request.use(
     config=>{
-
+        const path = new URL(config.url, config.baseURL).pathname;
+        const lockEndpoint = /\/api\/v1\/(auth\/(login|logout|me|google\/config)|users\/check-password)$/.test(path);
+        if (typeof IdleLock !== "undefined" && IdleLock.IsLocked() && !lockEndpoint) {
+            return Promise.reject(new axios.CanceledError("Screen is locked"));
+        }
         return config;
     },
     err=>{
@@ -102,7 +110,7 @@ function redirectToLogin() {
 	const redirect = rememberLoginRedirect(currentRoutePath());
 	Storage.Clear();
 	const loginHash = redirect
-		? "/#/login?redirect=" + encodeURIComponent(redirect)
-		: "/#/login";
-	window.location.replace(loginHash);
+		? "#/login?redirect=" + encodeURIComponent(redirect)
+		: "#/login";
+	window.location.replace(uiURL(loginHash).href);
 }

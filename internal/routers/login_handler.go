@@ -4,7 +4,6 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"net"
 	"net/http"
 	"net/url"
@@ -165,7 +164,7 @@ func (t *Login) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	state := base64.RawURLEncoding.EncodeToString(stateBytes)
-	http.SetCookie(w, &http.Cookie{Name: "beanq_oauth_state", Value: state, Path: "/api/v1/auth/google/callback", MaxAge: 300, HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode})
+	http.SetCookie(w, &http.Cookie{Name: "beanq_oauth_state", Value: state, Path: googleOAuthCookiePath(config.Google.CallBackUrl), MaxAge: 300, HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode})
 	url := gAuth.AuthCodeUrl(state)
 	w.Header().Set("Content-Type", "text/html;charset=UTF-8")
 	w.Header().Set("Location", url)
@@ -191,7 +190,6 @@ func (t *Login) GoogleCallBack(w http.ResponseWriter, r *http.Request) {
 		_ = res.Json(w, http.StatusUnauthorized)
 		return
 	}
-	http.SetCookie(w, &http.Cookie{Name: "beanq_oauth_state", Path: "/api/v1/auth/google/callback", MaxAge: -1, HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode})
 
 	config, err := t.mgo.ConfigInfo(r.Context())
 	if err != nil {
@@ -200,6 +198,8 @@ func (t *Login) GoogleCallBack(w http.ResponseWriter, r *http.Request) {
 		_ = res.Json(w, http.StatusInternalServerError)
 		return
 	}
+
+	http.SetCookie(w, &http.Cookie{Name: "beanq_oauth_state", Path: googleOAuthCookiePath(config.Google.CallBackUrl), MaxAge: -1, HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode})
 
 	auth, err := googleAuth.New(config.Google.ClientId, config.Google.ClientSecret, config.Google.CallBackUrl)
 	if err != nil {
@@ -261,7 +261,7 @@ func (t *Login) GoogleCallBack(w http.ResponseWriter, r *http.Request) {
 		_ = res.Json(w, http.StatusInternalServerError)
 		return
 	}
-	redirectURL := fmt.Sprintf("%s://%s/#/login?authenticated=1", callbackURL.Scheme, callbackURL.Host)
+	redirectURL := googleLoginRedirect(callbackURL)
 
 	w.Header().Set("Content-Type", "text/html;charset=UTF-8")
 	w.Header().Set("Location", redirectURL)
@@ -376,4 +376,24 @@ func requestOrigin(r *http.Request) string {
 		return scheme + "://" + host
 	}
 	return ""
+}
+
+// googleOAuthCookiePath uses the browser-visible path, including any proxy prefix.
+func googleOAuthCookiePath(callback string) string {
+	parsed, err := url.Parse(callback)
+	if err != nil || parsed.Path == "" {
+		return "/api/v1/auth/google/callback"
+	}
+	return parsed.Path
+}
+
+func googleLoginRedirect(callback *url.URL) string {
+	target := *callback
+	target.Path = strings.TrimSuffix(target.Path, "/api/v1/auth/google/callback") + "/"
+	target.RawPath = ""
+	target.RawQuery = ""
+	target.ForceQuery = false
+	target.Fragment = "/login?authenticated=1"
+	target.RawFragment = ""
+	return target.String()
 }

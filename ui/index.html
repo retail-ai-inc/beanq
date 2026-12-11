@@ -5,6 +5,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BeanQ monitor</title>
+  <script>
+    // Resolve every asset and endpoint relative to the public UI directory.
+    const uiLocation = new URL(window.location.href);
+    if (uiLocation.pathname.endsWith("/index.html")) {
+      uiLocation.pathname = uiLocation.pathname.slice(0, -"index.html".length);
+    } else if (!uiLocation.pathname.endsWith("/")) {
+      uiLocation.pathname += "/";
+      window.location.replace(uiLocation.href);
+    }
+    uiLocation.search = "";
+    uiLocation.hash = "";
+    window.BEANQ_BASE_URL = uiLocation.href;
+    const uiBase = document.createElement("base");
+    uiBase.href = window.BEANQ_BASE_URL;
+    document.head.appendChild(uiBase);
+  </script>
   <link rel="icon" href="./favicon.ico" type="image/x-icon" />
   <link href="./static/bootstrap-5.3.3-dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="./static/codemirror6.65.7/codemirror.min.css" />
@@ -20,7 +36,7 @@
   <script src="./static/v-datepicker.js"></script>
   <script>
     // The UI version number; the page cache will be refreshed based on this version.
-    window.BEANQ_VERSION  = "__BEANQ_VERSION__20261209";
+    window.BEANQ_VERSION  = "__BEANQ_VERSION__20261211";
   </script>
 
   <style>
@@ -49,6 +65,7 @@
   <script src="./static/codemirror6.65.7/javascript.min.js"></script>
   <script src="./static/lodash.min.js"></script>
   <script src="./static/axios.min.js"></script>
+  <script src="./static/idle-lock.js"></script>
   <script src="./static/request.js"></script>
   <script src="./static/config.js"></script>
   <script src="./static/base.js"></script>

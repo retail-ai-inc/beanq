@@ -2,6 +2,13 @@
 <i18n>
 {
   "en": {
+    "screenLocked": "Screen locked",
+    "screenLockHint": "No activity for 10 minutes. Enter your current account password to continue.",
+    "lockPassword": "Password",
+    "unlockScreen": "Unlock",
+    "lockIncorrectPassword": "Incorrect password. Try again.",
+    "lockVerificationFailed": "Unable to verify your password. Try again or sign in again.",
+    "screenLockLoginHint": "If you use Google sign-in without a local password, log out and sign in again.",
     "search": "Search",
     "logOut": "Logout",
     "close": "Close",

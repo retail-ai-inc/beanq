@@ -87,7 +87,7 @@ import Slack from "./config/slack.vue";
 
 const [noticeId,loginModal] = [ref("configBackdrop"),ref("loginModal")];
 const [toastId,toastRef] = [ref("toast-" + Math.random().toString(36)),ref("toastRef")]
-const googleCallback = `${window.location.origin}/callback`;
+const googleCallback = uiURL("api/v1/auth/google/callback").href;
 
 const form = ref({
   google:{
@@ -178,10 +178,8 @@ const list = async () => {
     let res = await configApi.getConfig();
 
     if(res?.google){
-      if(res.google.callBackUrl === ""){
-        res.google.callBackUrl = googleCallback;
-      }
-      form.value.google = res.google;
+      // The read-only callback field follows the current public UI address.
+      form.value.google = {...res.google, callBackUrl: googleCallback};
     }
     if(res?.googleReCAPTCHA){
       form.value.googleRecaptcha = res.googleReCAPTCHA;

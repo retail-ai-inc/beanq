@@ -16,7 +16,7 @@ const sseApi = {
         };
         return {
             Connect(url, {event, onEvent, onError, onOpen}){
-                if (stopped) return null;
+                if (stopped || (typeof IdleLock !== "undefined" && IdleLock.IsLocked())) return null;
                 close();
                 const current = sseApi.Init(url);
                 source = current;
@@ -27,7 +27,7 @@ const sseApi = {
                 return current;
             },
             Retry(callback, delay){
-                if (stopped) return;
+                if (stopped || (typeof IdleLock !== "undefined" && IdleLock.IsLocked())) return;
                 close();
                 retryTimer = setTimeout(() => {
                     retryTimer = null;
@@ -45,7 +45,7 @@ const sseApi = {
 		if (typeof url !== "string" || url.trim() === "") {
 			throw new TypeError("SSE URL must be a non-empty string");
 		}
-		return new EventSource(`/api/v1/${url}`, {withCredentials:true});
+		return new EventSource(uiURL(`api/v1/${url}`).href, {withCredentials:true});
     }
 }
 

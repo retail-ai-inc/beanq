@@ -84,8 +84,8 @@ const action = async function (){
     }
 
   }catch (e) {
-    window.location.href = "/login";
-    console.log(e)
+    noticeMsg.value = e.response?.data?.msg || "Unable to verify password";
+    return;
   }
   emits("action");
 }
