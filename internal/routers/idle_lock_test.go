@@ -41,7 +41,7 @@ func TestPasswordUnlockRootWithoutMongo(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			req := httptest.NewRequest(http.MethodPost, "/api/v1/users/check-password", strings.NewReader(
+			req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/v1/users/check-password", strings.NewReader(
 				`{"password":"`+tc.password+`"}`))
 			req.AddCookie(&http.Cookie{Name: authCookieName, Value: token})
 			res := httptest.NewRecorder()
@@ -55,7 +55,7 @@ func TestPasswordUnlockRootWithoutMongo(t *testing.T) {
 
 func TestPasswordUnlockMissingAccountStorage(t *testing.T) {
 	handler := NewUser(nil, nil, "", ui.Ui{})
-	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"password":"secret"}`))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", strings.NewReader(`{"password":"secret"}`))
 	req = req.WithContext(context.WithValue(req.Context(), UserName, "user@example.com"))
 	res := httptest.NewRecorder()
 	handler.Check(res, req)
