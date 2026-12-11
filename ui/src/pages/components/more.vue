@@ -15,7 +15,8 @@
   </div>
 </template>
 <script setup>
-import {ref,defineProps,defineEmits,onMounted,onUnmounted} from "vue";
+import {ref,defineProps,onMounted,onUnmounted,watch} from "vue";
+import {formatPayload} from "../../utils/payload.mjs";
 import Copy from "./copy.vue";
 const props = defineProps({
   payload:{
@@ -27,20 +28,36 @@ const props = defineProps({
 
 const popoverRef = ref(null);
 
+let popover = null;
+
+function payloadContent() {
+  const pre = document.createElement("pre");
+  const code = document.createElement("code");
+  code.textContent = formatPayload(props.payload);
+  pre.appendChild(code);
+  return pre;
+}
+
 onMounted(()=>{
-  let str = JSON.stringify(JSON.parse(props.payload),null,2);
-  let payload = `<pre><code>${str}</code></pre>`;
-  new bootstrap.Popover(popoverRef.value,{
+  popover = new bootstrap.Popover(popoverRef.value,{
     html:true,
     trigger:"focus",
     title:"payload",
-    content:payload
-  })
-})
+    content:payloadContent()
+  });
+});
+
+watch(()=>props.payload, ()=>{
+  popover?.setContent({
+    ".popover-header": "payload",
+    ".popover-body": payloadContent()
+  });
+});
 
 onUnmounted(()=>{
-
-})
+  popover?.dispose();
+  popover = null;
+});
 
 </script>
 <style scoped></style>

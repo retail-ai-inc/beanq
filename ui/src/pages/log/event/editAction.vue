@@ -30,7 +30,7 @@
   </div>
 </template>
 <script setup>
-import {defineProps,defineEmits,ref} from "vue";
+import {defineProps,defineEmits,ref,watch} from "vue";
 import CodeMirrorEditor from "../../components/CodeMirrorEditor.vue";
 
 const props = defineProps({
@@ -41,14 +41,17 @@ const props = defineProps({
 
 const [localData] = [ref(null)];
 
+watch(()=>props.data, ()=>{
+  localData.value = null;
+});
+
 const emits = defineEmits(['action']);
 const action = function (){
-    emits("action",localData.value);
+    emits("action", {...props.data, payload: localData.value ?? props.data.payload});
 }
 
 function getV(data){
-  localData.value = props.data;
-  localData.value.payload = data;
+  localData.value = data;
 }
 
 </script>

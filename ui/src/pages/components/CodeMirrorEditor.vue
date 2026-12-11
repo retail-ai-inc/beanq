@@ -1,74 +1,42 @@
 <template>
-  <div>
-    <div id="payloadAlertInfo">
-      <div class="alert alert-dismissible" :class="type" role="alert" v-if="showAlert">
-        <div>{{message}}</div>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-      </div>
-    </div>
-    <div ref="editor"></div>
-  </div>
+  <div ref="editor"></div>
 </template>
 
 <script setup>
-import { ref,defineProps,defineEmits, onMounted,onUnmounted,watch } from 'vue';
+import {ref,defineProps,defineEmits,onMounted,onUnmounted,watch} from "vue";
+import {formatPayload} from "../../utils/payload.mjs";
 
 const props = defineProps({
-  data:{}
-})
+  data: {}
+});
+const emits = defineEmits(["getValue"]);
+const editor = ref(null);
+let codeMirrorInstance = null;
+let codeTimer = null;
 
-const [editor,editorContent] = [ref(null),ref(props.data)];
-let [codeMirrorInstance,codeTimer] = [null,null];
-const [type,message,showAlert] = [ref(""),ref(""),ref(false)];
-// init CodeMirror
-onMounted(() => {
-  try {
-    const formateVal = JSON.stringify(JSON.parse(props.data),null,3);
-    codeTimer = setTimeout(()=>{
-      codeMirrorInstance = CodeMirror(editor.value, {
-        mode: 'javascript',
-        lineNumbers: true,
-        theme: 'dracula',
-        value: formateVal ,
-      });
+onMounted(()=>{
+  codeTimer = setTimeout(()=>{
+    codeMirrorInstance = CodeMirror(editor.value, {
+      mode: "javascript",
+      lineNumbers: true,
+      theme: "dracula",
+      value: formatPayload(props.data, 3)
+    });
+    codeMirrorInstance.on("change", ()=>{
+      // The API stores payload as a string, including when it contains JSON.
+      emits("getValue", codeMirrorInstance.getValue());
+    });
+  }, 500);
+});
 
-      codeMirrorInstance.on("change",function (editor,obj){
-        editorContent.value = codeMirrorInstance.getValue();
-      })
-
-    },500);
-
-  }catch (e) {
-    console.log(e)
+watch(()=>props.data, (value)=>{
+  if (codeMirrorInstance) {
+    codeMirrorInstance.setValue(formatPayload(value, 3));
   }
 });
 
-const emits = defineEmits(["getValue"]);
-
-watch(
-    ()=>editorContent.value,
-    (n,o)=>{
-
-      showAlert.value = false;
-      let newjson = {};
-      try {
-        newjson = JSON.parse(n);
-      }catch (e) {
-        showAlert.value = true;
-        type.value = "alert-danger";
-        message.value = "Must be in JSON format";
-      }
-      if(showAlert.value === false){
-        emits("getValue",newjson);
-      }
-  }
-)
-
 onUnmounted(()=>{
-  clearInterval(codeTimer);
-})
-
+  clearTimeout(codeTimer);
+  codeMirrorInstance = null;
+});
 </script>
-
-<style>
-</style>
