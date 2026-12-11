@@ -5,10 +5,9 @@ import (
 
 	"github.com/retail-ai-inc/beanq/v4/helper/berror"
 	"github.com/retail-ai-inc/beanq/v4/helper/response"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 type WorkFlow struct {
@@ -107,7 +106,7 @@ func (t *WorkFlow) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	nid, err := primitive.ObjectIDFromHex(id)
+	nid, err := bson.ObjectIDFromHex(id)
 	if err != nil {
 		res.Code = berror.MissParameterCode
 		res.Msg = err.Error()

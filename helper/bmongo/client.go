@@ -16,10 +16,9 @@ import (
 	"github.com/retail-ai-inc/beanq/v4/internal/capture"
 	"github.com/retail-ai-inc/beanq/v4/internal/driver/btls"
 	"github.com/spf13/cast"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 var (
@@ -161,7 +160,7 @@ func NewMongo(host, port string,
 		port = fmt.Sprintf(":%s", port)
 		uri := strings.Join([]string{"mongodb://", host, port}, "")
 
-		opts := options.Client().ApplyURI(uri).
+		opts := options.Client().SetBSONOptions(&options.BSONOptions{DefaultDocumentM: true}).ApplyURI(uri).
 			SetConnectTimeout(connectTimeOut).
 			SetMaxPoolSize(maxConnectionPoolSize).
 			SetMaxConnIdleTime(maxConnectionLifeTime)
@@ -191,7 +190,7 @@ func NewMongo(host, port string,
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 
-		client, err := mongo.Connect(ctx, opts)
+		client, err := mongo.Connect(opts)
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -307,7 +306,7 @@ func (t *BMongo) DetailEventLog(ctx context.Context, id string) (bson.M, error) 
 
 	filter := bson.M{}
 	if id != "" {
-		if objectId, err := primitive.ObjectIDFromHex(id); err != nil {
+		if objectId, err := bson.ObjectIDFromHex(id); err != nil {
 			return nil, err
 		} else {
 			filter["_id"] = objectId
@@ -349,7 +348,7 @@ func (t *BMongo) Delete(ctx context.Context, id string) (int64, error) {
 	}
 	filter := bson.M{}
 	if id != "" {
-		nid, err := primitive.ObjectIDFromHex(id)
+		nid, err := bson.ObjectIDFromHex(id)
 		if err != nil {
 			return 0, err
 		}
@@ -369,7 +368,7 @@ func (t *BMongo) Edit(ctx context.Context, id string, payload any) (int64, error
 	}
 	filter := bson.M{}
 	if id != "" {
-		nid, err := primitive.ObjectIDFromHex(id)
+		nid, err := bson.ObjectIDFromHex(id)
 		if err != nil {
 			return 0, err
 		}
@@ -428,7 +427,7 @@ func (t *BMongo) DeleteOptLog(ctx context.Context, id string) (int64, error) {
 	}
 	filter := bson.M{}
 	if id != "" {
-		nid, err := primitive.ObjectIDFromHex(id)
+		nid, err := bson.ObjectIDFromHex(id)
 		if err != nil {
 			return 0, err
 		}
@@ -467,7 +466,7 @@ func (t *BMongo) DeleteUser(ctx context.Context, id string) (int64, error) {
 
 	filter := bson.M{}
 	if id != "" {
-		nid, err := primitive.ObjectIDFromHex(id)
+		nid, err := bson.ObjectIDFromHex(id)
 		if err != nil {
 			return 0, err
 		}
@@ -503,7 +502,7 @@ func (t *BMongo) ActiveAccount(ctx context.Context, username string) (*User, err
 }
 
 func (t *BMongo) RolePermissions(ctx context.Context, roleID string) ([]int, error) {
-	id, err := primitive.ObjectIDFromHex(roleID)
+	id, err := bson.ObjectIDFromHex(roleID)
 	if err != nil {
 		return nil, ErrRoleUnavailable
 	}
@@ -563,7 +562,7 @@ func (t *BMongo) CheckUser(ctx context.Context, account, password string) (*User
 		return nil, err
 	}
 
-	objId, err := primitive.ObjectIDFromHex(user.RoleId)
+	objId, err := bson.ObjectIDFromHex(user.RoleId)
 	if err != nil {
 		return nil, err
 	}
@@ -611,7 +610,7 @@ func (t *BMongo) EditUser(ctx context.Context, id string, data map[string]any) (
 	}
 	filter := bson.M{}
 	if id != "" {
-		nid, err := primitive.ObjectIDFromHex(id)
+		nid, err := bson.ObjectIDFromHex(id)
 		if err != nil {
 			return 0, err
 		}
@@ -741,7 +740,7 @@ func (t *BMongo) DeleteRole(ctx context.Context, id string) (int64, error) {
 
 	filter := bson.M{}
 	if id != "" {
-		nid, err := primitive.ObjectIDFromHex(id)
+		nid, err := bson.ObjectIDFromHex(id)
 		if err != nil {
 			return 0, err
 		}
@@ -760,7 +759,7 @@ func (t *BMongo) EditRole(ctx context.Context, id string, data map[string]any) (
 	}
 	filter := bson.M{}
 	if id != "" {
-		nid, err := primitive.ObjectIDFromHex(id)
+		nid, err := bson.ObjectIDFromHex(id)
 		if err != nil {
 			return 0, err
 		}
@@ -827,19 +826,26 @@ func (t *BMongo) AddConfig(ctx context.Context, config *capture.Config) error {
 
 	_, err := t.database.Collection(t.configCollection).UpdateOne(ctx,
 		bson.M{"_id": "config"},
-		bson.M{"$set": bson.M{"config": data.Config}}, options.Update().SetUpsert(true))
+		bson.M{"$set": bson.M{"config": data.Config}}, options.UpdateOne().SetUpsert(true))
 	return err
 }
 
+// IndexSize preserves the API's Key/Value array representation across driver versions.
+type IndexSize struct {
+	Key   string `json:"Key"`
+	Value any    `json:"Value"`
+}
+
 type CollectionState struct {
-	Name           string `json:"name" bson:"ns"`
-	Count          int32  `json:"count" bson:"count"`
-	Size           int32  `json:"size" bson:"size"`
-	Indexes        int32  `json:"indexes" bson:"nindexes"`
-	IndexSizes     bson.D `json:"indexSizes" bson:"indexSizes"`
-	StorageSize    int32  `json:"storageSize" bson:"storageSize"`
-	TotalIndexSize int32  `json:"totalIndexSize" bson:"totalIndexSize"`
-	Sharded        bool   `json:"sharded" bson:"sharded"`
+	Name             string      `json:"name" bson:"ns"`
+	Count            int32       `json:"count" bson:"count"`
+	Size             int32       `json:"size" bson:"size"`
+	Indexes          int32       `json:"indexes" bson:"nindexes"`
+	IndexSizes       bson.D      `json:"-" bson:"indexSizes"`
+	IndexSizeDetails []IndexSize `json:"indexSizes" bson:"-"`
+	StorageSize      int32       `json:"storageSize" bson:"storageSize"`
+	TotalIndexSize   int32       `json:"totalIndexSize" bson:"totalIndexSize"`
+	Sharded          bool        `json:"sharded" bson:"sharded"`
 }
 
 // configuredCollectionNames snapshots the configured physical collection names.
@@ -885,6 +891,10 @@ func (t *BMongo) MongoDetail(ctx context.Context) ([]CollectionState, error) {
 		if cmderr := t.database.RunCommand(ctx, cmd).Decode(&colState); cmderr != nil {
 			err = errors.Join(err, fmt.Errorf("error getting stats for %s: %w", collection, cmderr))
 			continue
+		}
+		colState.IndexSizeDetails = make([]IndexSize, 0, len(colState.IndexSizes))
+		for _, index := range colState.IndexSizes {
+			colState.IndexSizeDetails = append(colState.IndexSizeDetails, IndexSize{Key: index.Key, Value: index.Value})
 		}
 		colState.Name = collection
 		collectionStates = append(collectionStates, colState)
@@ -947,7 +957,7 @@ func (t *BMongo) TenantsAdd(ctx context.Context, tenant *Tenants) (string, error
 
 	lastId := tenant.Id
 	if lastId == "" {
-		lastId = primitive.NewObjectID().Hex()
+		lastId = bson.NewObjectID().Hex()
 		tenant.Id = lastId
 	}
 

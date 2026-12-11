@@ -5,13 +5,12 @@ import (
 	"errors"
 	"testing"
 
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
+	mtest "github.com/retail-ai-inc/beanq/v4/internal/testutil/mongotest"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 func TestActiveAccountAuthorizationProjection(t *testing.T) {
-	mt := mtest.New(t, mtest.NewOptions().ClientType(mtest.Mock))
+	mt := mtest.New(t)
 	mt.Run("only active account metadata", func(mt *mtest.T) {
 		store := &BMongo{database: mt.DB, managerCollection: "managers"}
 		mt.AddMockResponses(mtest.CreateCursorResponse(0, mt.DB.Name()+".managers", mtest.FirstBatch,
@@ -50,10 +49,10 @@ func TestActiveAccountAuthorizationProjection(t *testing.T) {
 }
 
 func TestRolePermissionsAuthorizationLookup(t *testing.T) {
-	mt := mtest.New(t, mtest.NewOptions().ClientType(mtest.Mock))
+	mt := mtest.New(t)
 	mt.Run("permissions", func(mt *mtest.T) {
 		store := &BMongo{database: mt.DB, roleCollection: "roles"}
-		id := primitive.NewObjectID()
+		id := bson.NewObjectID()
 		mt.AddMockResponses(mtest.CreateCursorResponse(0, mt.DB.Name()+".roles", mtest.FirstBatch,
 			bson.D{{Key: "_id", Value: id}, {Key: "roles", Value: bson.A{int32(39)}}}))
 		permissions, err := store.RolePermissions(context.Background(), id.Hex())
@@ -68,7 +67,7 @@ func TestRolePermissionsAuthorizationLookup(t *testing.T) {
 	mt.Run("deleted role", func(mt *mtest.T) {
 		store := &BMongo{database: mt.DB, roleCollection: "roles"}
 		mt.AddMockResponses(mtest.CreateCursorResponse(0, mt.DB.Name()+".roles", mtest.FirstBatch))
-		if _, err := store.RolePermissions(context.Background(), primitive.NewObjectID().Hex()); !errors.Is(err, ErrRoleUnavailable) {
+		if _, err := store.RolePermissions(context.Background(), bson.NewObjectID().Hex()); !errors.Is(err, ErrRoleUnavailable) {
 			mt.Fatal(err)
 		}
 	})

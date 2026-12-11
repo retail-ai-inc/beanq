@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
+	mtest "github.com/retail-ai-inc/beanq/v4/internal/testutil/mongotest"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 func TestConfiguredCollectionNames(t *testing.T) {
@@ -39,7 +39,7 @@ func TestMongoDetailEmptyAllowlist(t *testing.T) {
 }
 
 func TestMongoDetailConfiguredCollections(t *testing.T) {
-	mt := mtest.New(t, mtest.NewOptions().ClientType(mtest.Mock))
+	mt := mtest.New(t)
 	mt.Run("only request configured physical names", func(mt *mtest.T) {
 		configured := map[string]string{"event": "custom_events", "manager": "custom_managers", "alias": "custom_events", "empty": ""}
 		store := &BMongo{database: mt.DB, detailCollections: configuredCollectionNames(configured)}

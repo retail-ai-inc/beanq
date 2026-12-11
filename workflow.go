@@ -13,8 +13,8 @@ import (
 	"github.com/retail-ai-inc/beanq/v4/helper/logger"
 	"github.com/retail-ai-inc/beanq/v4/helper/tool"
 	"github.com/retail-ai-inc/beanq/v4/internal/driver/bredis"
-	"go.mongodb.org/mongo-driver/bson/primitive"
-	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 const (
@@ -573,20 +573,20 @@ func (t *task) trackRecord(taskID string, status *TaskStatus) {
 	}
 
 	data := struct {
-		CreatedAt time.Time          `bson:"CreatedAt"`
-		UpdatedAt time.Time          `bson:"UpdatedAt"`
-		Channel   string             `bson:"Channel"`
-		Topic     string             `bson:"Topic"`
-		GID       string             `bson:"Gid"`
-		TaskID    string             `bson:"TaskId"`
-		Option    string             `bson:"Option"`
-		Status    string             `bson:"Status"`
-		Statement string             `bson:"Statement"`
-		Error     string             `bson:"Error"`
-		Skipper   bool               `bson:"Skipper"`
-		Id        primitive.ObjectID `bson:"_id"`
+		CreatedAt time.Time     `bson:"CreatedAt"`
+		UpdatedAt time.Time     `bson:"UpdatedAt"`
+		Channel   string        `bson:"Channel"`
+		Topic     string        `bson:"Topic"`
+		GID       string        `bson:"Gid"`
+		TaskID    string        `bson:"TaskId"`
+		Option    string        `bson:"Option"`
+		Status    string        `bson:"Status"`
+		Statement string        `bson:"Statement"`
+		Error     string        `bson:"Error"`
+		Skipper   bool          `bson:"Skipper"`
+		Id        bson.ObjectID `bson:"_id"`
 	}{
-		Id:        primitive.NewObjectID(),
+		Id:        bson.NewObjectID(),
 		Channel:   w.message.Channel,
 		Topic:     w.message.Topic,
 		GID:       w.gid,
@@ -680,7 +680,7 @@ func NewWorkflowRecord() *WorkflowRecord {
 				panic(err)
 			}
 
-			mdb, err := mongo.Connect(ctx, opts)
+			mdb, err := mongo.Connect(opts)
 			if err != nil {
 				panic(err)
 			}
