@@ -2,7 +2,6 @@ package bmongo
 
 import (
 	"context"
-	"crypto/sha256"
 	"crypto/subtle"
 	"errors"
 
@@ -36,9 +35,6 @@ func (t *BMongo) CheckPassword(ctx context.Context, account, password string) (b
 	if credential.Password == "" {
 		return false, nil
 	}
-	// Hash only to obtain fixed-length inputs for constant-time comparison.
-	// This preserves the existing storage format; it is not password hashing for storage.
-	stored := sha256.Sum256([]byte(credential.Password))
-	supplied := sha256.Sum256([]byte(password))
-	return subtle.ConstantTimeCompare(stored[:], supplied[:]) == 1, nil
+	// Equal-length passwords are compared in constant time; differing lengths fail immediately.
+	return subtle.ConstantTimeCompare([]byte(credential.Password), []byte(password)) == 1, nil
 }
