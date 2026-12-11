@@ -12,7 +12,11 @@ const request = axios.create({
 })
 request.interceptors.request.use(
     config=>{
-
+        const path = new URL(config.url, config.baseURL).pathname;
+        const lockEndpoint = /\/api\/v1\/(auth\/(login|logout|me|google\/config)|users\/check-password)$/.test(path);
+        if (typeof IdleLock !== "undefined" && IdleLock.IsLocked() && !lockEndpoint) {
+            return Promise.reject(new axios.CanceledError("Screen is locked"));
+        }
         return config;
     },
     err=>{

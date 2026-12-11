@@ -108,7 +108,12 @@
     ],
   });
   router.beforeEach(async (to) => {
-    if (to.path === "/login") return true;
+    if (to.path === "/login") {
+      IdleLock.Stop();
+      return true;
+    }
+    IdleLock.Start();
+    if (IdleLock.IsLocked() && router.currentRoute.value.path.startsWith("/admin")) return false;
     try {
       await roleApi.RefreshSession();
       Storage.SetItem("authenticated", "1");

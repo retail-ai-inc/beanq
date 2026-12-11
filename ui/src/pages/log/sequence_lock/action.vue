@@ -84,8 +84,8 @@ const action = async function (){
     }
 
   }catch (e) {
-    redirectToLogin();
-    console.log(e)
+    noticeMsg.value = e.response?.data?.msg || "Unable to verify password";
+    return;
   }
   emits("action");
 }

@@ -247,7 +247,7 @@ func RouterList(fs2 fs.FS,
 	router.Protected("POST /api/v1/users", PermissionUserAdd, hdls.user.Add, requireMongo(mgo))
 	router.Protected("PATCH /api/v1/users/{id}", PermissionUserEdit, hdls.user.Edit, requireMongo(mgo))
 	router.Protected("DELETE /api/v1/users/{id}", PermissionUserDelete, hdls.user.Delete, requireMongo(mgo))
-	router.Account("POST /api/v1/users/check-password", hdls.user.Check, requireMongo(mgo))
+	router.Account("POST /api/v1/users/check-password", hdls.user.Check)
 	router.Protected("GET /api/v1/roles", PermissionRoleRead, hdls.role.List, requireMongo(mgo))
 	router.Protected("POST /api/v1/roles", PermissionRoleAdd, hdls.role.Add, requireMongo(mgo))
 	router.Protected("PATCH /api/v1/roles/{id}", PermissionRoleEdit, hdls.role.Edit, requireMongo(mgo))
