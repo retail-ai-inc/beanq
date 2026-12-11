@@ -1,6 +1,7 @@
 package mongodb
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -12,16 +13,16 @@ import (
 func TestOpenRequiresExistingClient(t *testing.T) {
 	// Even a valid URI must not create a connection or parse migration options.
 	driver, err := (&Mongo{}).Open("mongodb://localhost:27017/beanq_logs")
-	if driver != nil || err != ErrOpenUnsupported {
+	if driver != nil || !errors.Is(err, ErrOpenUnsupported) {
 		t.Fatalf("Open() = %v, %v; want nil, ErrOpenUnsupported", driver, err)
 	}
 }
 
 func TestWithInstanceConfig(t *testing.T) {
-	if _, err := WithInstance(nil, nil); err != ErrNilConfig {
+	if _, err := WithInstance(nil, nil); !errors.Is(err, ErrNilConfig) {
 		t.Fatal(err)
 	}
-	if _, err := WithInstance(nil, &Config{}); err != ErrNoDatabaseName {
+	if _, err := WithInstance(nil, &Config{}); !errors.Is(err, ErrNoDatabaseName) {
 		t.Fatal(err)
 	}
 }
@@ -77,13 +78,13 @@ func TestMigrationVersionAndCommands(t *testing.T) {
 		if err := driver.Lock(); err != nil {
 			mt.Fatal(err)
 		}
-		if err := driver.Lock(); err != database.ErrLocked {
+		if err := driver.Lock(); !errors.Is(err, database.ErrLocked) {
 			mt.Fatal(err)
 		}
 		if err := driver.Unlock(); err != nil {
 			mt.Fatal(err)
 		}
-		if err := driver.Unlock(); err != database.ErrNotLocked {
+		if err := driver.Unlock(); !errors.Is(err, database.ErrNotLocked) {
 			mt.Fatal(err)
 		}
 	})

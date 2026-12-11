@@ -130,7 +130,7 @@ func (m *Mongo) Version() (version int, dirty bool, err error) {
 	var versionInfo versionInfo
 	err = m.db.Collection(m.config.MigrationsCollection).FindOne(context.TODO(), bson.M{}).Decode(&versionInfo)
 	switch {
-	case err == mongo.ErrNoDocuments:
+	case errors.Is(err, mongo.ErrNoDocuments):
 		return database.NilVersion, false, nil
 	case err != nil:
 		return 0, false, &database.Error{OrigErr: err, Err: "failed to get migration version"}
@@ -147,7 +147,7 @@ func (m *Mongo) Run(migration io.Reader) error {
 	var cmds []bson.D
 	err = bson.UnmarshalExtJSON(migr, true, &cmds)
 	if err != nil {
-		return fmt.Errorf("unmarshaling json error: %s", err)
+		return fmt.Errorf("unmarshaling json error: %w", err)
 	}
 	if m.config.TransactionMode {
 		if err := m.executeCommandsWithTransaction(context.TODO(), cmds); err != nil {
