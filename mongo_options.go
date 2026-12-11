@@ -6,7 +6,7 @@ import (
 
 	"github.com/retail-ai-inc/beanq/v4/helper/berror"
 	"github.com/retail-ai-inc/beanq/v4/internal/driver/btls"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 func mongoClientOptions(config *Mongo) (*options.ClientOptions, error) {
@@ -14,7 +14,7 @@ func mongoClientOptions(config *Mongo) (*options.ClientOptions, error) {
 		return nil, berror.ErrInvalidConfig.WithMessage("mongo config is nil")
 	}
 
-	opts := options.Client().ApplyURI(mongoURI(config.Host, config.Port)).
+	opts := options.Client().SetBSONOptions(&options.BSONOptions{DefaultDocumentM: true}).ApplyURI(mongoURI(config.Host, config.Port)).
 		SetConnectTimeout(config.ConnectTimeOut).
 		SetMaxPoolSize(config.MaxConnectionPoolSize).
 		SetMaxConnIdleTime(config.MaxConnectionLifeTime)

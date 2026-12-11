@@ -4,12 +4,12 @@ import (
 	"context"
 	"testing"
 
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
+	mtest "github.com/retail-ai-inc/beanq/v4/internal/testutil/mongotest"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 func TestCheckPassword(t *testing.T) {
-	mt := mtest.New(t, mtest.NewOptions().ClientType(mtest.Mock))
+	mt := mtest.New(t)
 	mt.Run("query excludes supplied password and requires active account without role lookup", func(mt *mtest.T) {
 		store := &BMongo{database: mt.DB, managerCollection: "managers"}
 		mt.AddMockResponses(mtest.CreateCursorResponse(0, mt.DB.Name()+".managers", mtest.FirstBatch,

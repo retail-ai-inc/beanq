@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/retail-ai-inc/beanq/v4/internal/driver/btls"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 const mongoDisconnectTimeout = 10 * time.Second
@@ -166,7 +166,7 @@ func (t *MongoStore) newClient(ctx context.Context) (*mongo.Client, error) {
 	connectCtx, cancel := context.WithTimeout(ctx, connectTimeout)
 	defer cancel()
 
-	mgo, err := mongo.Connect(connectCtx, opts)
+	mgo, err := mongo.Connect(opts)
 	if err != nil {
 		return nil, fmt.Errorf("connect mongo: %w", err)
 	}
@@ -190,7 +190,7 @@ func (t *MongoStore) clientOptions() (*options.ClientOptions, error) {
 	}
 	address := net.JoinHostPort(host, strconv.Itoa(portNumber))
 
-	opts := options.Client().SetHosts([]string{address}).
+	opts := options.Client().SetBSONOptions(&options.BSONOptions{DefaultDocumentM: true}).SetHosts([]string{address}).
 		SetConnectTimeout(t.connectTimeOut).
 		SetMaxConnIdleTime(t.maxConnIdleTime).
 		SetMaxPoolSize(t.maxConnectionPoolSize)

@@ -10,7 +10,8 @@ const userApi = {
 		return request.delete(`users/${params.id}`);
     },
     Edit(data){
-		const {_id,...updates} = data;
+		const {_id,password,active,type,detail,roleId} = data;
+		const updates = {password,active,type,detail,roleId};
 		return request.patch(`users/${_id}`,updates);
     },
     Check(password){

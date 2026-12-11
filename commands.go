@@ -14,11 +14,11 @@ import (
 	"time"
 
 	"github.com/golang-migrate/migrate/v4"
-	"github.com/golang-migrate/migrate/v4/database/mongodb"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 	"github.com/retail-ai-inc/beanq/v4/helper/color"
+	"github.com/retail-ai-inc/beanq/v4/internal/driver/mongodb"
 	"github.com/spf13/cobra"
-	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 // pass configuration information through the flags parameter
@@ -320,7 +320,7 @@ func newMongoClient(ctx context.Context, config *Mongo) (*mongo.Client, error) {
 		return nil, err
 	}
 
-	client, err := mongo.Connect(ctx, opts)
+	client, err := mongo.Connect(opts)
 	if err != nil {
 		return nil, err
 	}

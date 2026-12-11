@@ -9,9 +9,9 @@ import (
 
 	"github.com/retail-ai-inc/beanq/v4/helper/logger"
 	"github.com/spf13/cast"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 // Define the validator for different types of collections
@@ -217,19 +217,15 @@ func (t Collection) checkIndexExists(ctx context.Context, database *mongo.Databa
 		}
 	}()
 
-	indexInfo := make(map[string]any, 3)
 	for cursor.Next(ctx) {
-
-		if err := cursor.Decode(&indexInfo); err != nil {
-			logger.Default().ErrorContext(ctx, "index decode failed", "error", err)
-			continue
+		var indexInfo struct {
+			Key bson.M `bson:"key"`
 		}
-		if v, ok := indexInfo["key"]; ok {
-			if mv, mok := v.(map[string]any); mok {
-				if _, exists := mv[key]; exists {
-					return true, nil
-				}
-			}
+		if err := cursor.Decode(&indexInfo); err != nil {
+			return false, fmt.Errorf("decode index: %w", err)
+		}
+		if _, exists := indexInfo.Key[key]; exists {
+			return true, nil
 		}
 	}
 
@@ -252,7 +248,7 @@ func (t Collection) createIndex(ctx context.Context, database *mongo.Database, k
 }
 
 // getCollectionOptions Get collection creation options
-func (t Collection) getCollectionOptions(tp CollectionType) (*options.CreateCollectionOptions, error) {
+func (t Collection) getCollectionOptions(tp CollectionType) (*options.CreateCollectionOptionsBuilder, error) {
 	if validator, ok := validators[tp]; ok {
 		opts := options.CreateCollection().SetValidator(validator)
 		opts.SetValidationLevel("off")

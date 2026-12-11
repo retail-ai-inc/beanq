@@ -13,7 +13,7 @@ import (
 	"github.com/retail-ai-inc/beanq/v4/helper/bgzip"
 	"github.com/retail-ai-inc/beanq/v4/helper/bmongo"
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
-	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 func RedisRouterList(fs2 fs.FS, modFiles map[string]time.Time, driver any, mgo *bmongo.BMongo,

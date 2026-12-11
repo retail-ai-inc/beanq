@@ -29,6 +29,7 @@
 <script setup>
 
 import {ref,onMounted} from "vue";
+import {formatPayload} from "../../../utils/payload.mjs";
 import { useRoute } from 'vueRouter';
 import GoBackButton from "../../components/goBackButton.vue";
 import Btoast from "../../components/btoast.vue";
@@ -38,20 +39,6 @@ import LoginModal from "../../components/loginModal.vue";
 const [id,toastRef] = [ref("userToast"),ref(null)];
 const [noticeId,loginModal] = [ref("staticBackdrop"),ref("loginModal")];
 let detail = ref({});
-
-function formatPayload(value) {
-  if (value === null || value === undefined) {
-    return "";
-  }
-  if (typeof value !== "string") {
-    return JSON.stringify(value, null, 2);
-  }
-  try {
-    return JSON.stringify(JSON.parse(value), null, 2);
-  } catch (_) {
-    return value;
-  }
-}
 
 async function getDetail(paramid){
   try {

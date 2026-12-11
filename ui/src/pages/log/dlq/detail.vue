@@ -7,7 +7,7 @@
           {{key}}
         </div>
         <div class="col mark" style="white-space: pre-wrap;">
-          <pre v-if="key === 'Payload'" class="payload-pre"><code class="payload-code">{{ JSON.stringify(JSON.parse(item), null, 2)}}</code></pre>
+          <pre v-if="key === 'Payload'" class="payload-pre"><code class="payload-code">{{ formatPayload(item)}}</code></pre>
           <pre v-else><code>{{item}}</code></pre>
         </div>
       </div>
@@ -22,6 +22,7 @@
 <script setup>
 
 import {ref,onMounted} from "vue";
+import {formatPayload} from "../../../utils/payload.mjs";
 import { useRoute } from 'vueRouter';
 import GoBackButton from "../../components/goBackButton.vue";
 import Btoast from "../../components/btoast.vue";

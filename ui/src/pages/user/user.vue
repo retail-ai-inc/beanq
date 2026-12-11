@@ -221,7 +221,7 @@ const roles = ref([]);
 
 async function roleList(){
   try {
-    let res = await roleApi.List(0,100);
+    let res = await roleApi.List(1,100);
 
     if(res.data !== null){
       roles.value = res.data;
@@ -347,7 +347,7 @@ async function editUser(){
       loginModal.value.error(new Error(e));
       return
     }
-    toastRef.value.show(e.error);
+    toastRef.value.show(e.message);
   }
 }
 
