@@ -247,10 +247,11 @@ func (t *BMongo) DocumentCount(ctx context.Context, status string) (int64, error
 }
 
 func (t *BMongo) WorkFlowLogs(ctx context.Context, filter bson.M, page, pageSize int64) ([]bson.M, int64, error) {
-	skip := (page - 1) * pageSize
-	if skip < 0 {
-		skip = 0
+	skip, limit, err := PageBounds(page, pageSize)
+	if err != nil {
+		return nil, 0, err
 	}
+	pageSize = limit
 	opts := options.Find()
 	opts.SetSkip(skip)
 	opts.SetLimit(pageSize)
@@ -275,10 +276,11 @@ func (t *BMongo) WorkFlowLogs(ctx context.Context, filter bson.M, page, pageSize
 }
 
 func (t *BMongo) EventLogs(ctx context.Context, filter bson.M, page, pageSize int64) ([]bson.M, float64, error) {
-	skip := (page - 1) * pageSize
-	if skip < 0 {
-		skip = 0
+	skip, limit, err := PageBounds(page, pageSize)
+	if err != nil {
+		return nil, 0, err
 	}
+	pageSize = limit
 	opts := options.Find()
 	opts.SetSkip(skip)
 	opts.SetLimit(pageSize)
@@ -392,10 +394,11 @@ func (t *BMongo) AddOptLog(ctx context.Context, data map[string]any) error {
 
 func (t *BMongo) OptLogs(ctx context.Context, page, pageSize int64) ([]bson.M, int64, error) {
 
-	skip := (page - 1) * pageSize
-	if skip < 0 {
-		skip = 0
+	skip, limit, err := PageBounds(page, pageSize)
+	if err != nil {
+		return nil, 0, err
 	}
+	pageSize = limit
 	opts := options.Find()
 	opts.SetSkip(skip)
 	opts.SetLimit(pageSize)
@@ -647,10 +650,11 @@ func (t *BMongo) EditUser(ctx context.Context, id string, data map[string]any) (
 }
 
 func (t *BMongo) UserLogs(ctx context.Context, filter bson.M, page, pageSize int64) ([]bson.M, int64, error) {
-	skip := (page - 1) * pageSize
-	if skip < 0 {
-		skip = 0
+	skip, limit, err := PageBounds(page, pageSize)
+	if err != nil {
+		return nil, 0, err
 	}
+	pageSize = limit
 	opts := options.Find()
 	opts.SetSkip(skip)
 	opts.SetLimit(pageSize)
@@ -699,10 +703,11 @@ type Role struct {
 }
 
 func (t *BMongo) Roles(ctx context.Context, m bson.M, page, pageSize int64) ([]bson.M, int64, error) {
-	skip := (page - 1) * pageSize
-	if skip < 0 {
-		skip = 0
+	skip, limit, err := PageBounds(page, pageSize)
+	if err != nil {
+		return nil, 0, err
 	}
+	pageSize = limit
 	opts := options.Find()
 	opts.SetSkip(skip)
 	opts.SetLimit(pageSize)
@@ -997,10 +1002,11 @@ func (t *BMongo) TenantsEdit(ctx context.Context, id string, tenants *Tenants) e
 
 func (t *BMongo) TenantsList(ctx context.Context, page, pageSize int64) ([]Tenants, int64, error) {
 
-	skip := (page - 1) * pageSize
-	if skip < 0 {
-		skip = 0
+	skip, limit, err := PageBounds(page, pageSize)
+	if err != nil {
+		return nil, 0, err
 	}
+	pageSize = limit
 	opts := options.Find()
 	opts.SetSkip(skip)
 	opts.SetLimit(pageSize)
