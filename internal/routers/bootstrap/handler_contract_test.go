@@ -56,7 +56,7 @@ func TestEventsHandlerAcceptsBrowserEmptyFilters(t *testing.T) {
 
 func TestDLQHandlerStorageFailureUsesHTTPError(t *testing.T) {
 	w := httptest.NewRecorder()
-	eventhttp.NewDlq(event.New(&eventListStub{failure: errors.New("secret")}), nil).List(w, httptest.NewRequest(http.MethodGet, "/?page=1&pageSize=10", nil))
+	eventhttp.NewDlq(event.New(&eventListStub{failure: errors.New("secret")}), nil).List(w, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/?page=1&pageSize=10", nil))
 	if w.Code != 500 || strings.Contains(w.Body.String(), "secret") {
 		t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
 	}
@@ -80,7 +80,7 @@ func (s *workflowStub) Delete(_ context.Context, id string) (int64, error) {
 func TestWorkflowHandlerPreservesPageCountContract(t *testing.T) {
 	store := &workflowStub{}
 	w := httptest.NewRecorder()
-	(&workflowhttp.WorkFlow{Store: store}).List(w, httptest.NewRequest(http.MethodGet, "/?page=2&pageSize=10", nil))
+	(&workflowhttp.WorkFlow{Store: store}).List(w, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/?page=2&pageSize=10", nil))
 	var result struct{ Data map[string]any }
 	if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil {
 		t.Fatal(err)
@@ -94,7 +94,7 @@ func TestWorkflowDeleteUsesPathID(t *testing.T) {
 	id := bson.NewObjectID()
 	store := &workflowStub{}
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest(http.MethodDelete, "/", nil)
+	r := httptest.NewRequestWithContext(context.Background(), http.MethodDelete, "/", nil)
 	r.SetPathValue("id", id.Hex())
 	(&workflowhttp.WorkFlow{Store: store}).Delete(w, r)
 	if w.Code != 200 || store.deleted != id.Hex() {
@@ -105,7 +105,7 @@ func TestWorkflowDeleteUsesPathID(t *testing.T) {
 func TestTypedEventEditRejectsBadBodiesBeforeStorage(t *testing.T) {
 	for _, body := range []string{`{}`, `{"payload":"x","unknown":1}`, `{"id":"other","payload":"x"}`, `{"payload":12}`} {
 		w := httptest.NewRecorder()
-		r := httptest.NewRequest(http.MethodPatch, "/", strings.NewReader(body))
+		r := httptest.NewRequestWithContext(context.Background(), http.MethodPatch, "/", strings.NewReader(body))
 		r.SetPathValue("id", bson.NewObjectID().Hex())
 		(&eventhttp.EventLog{}).Edit(w, r)
 		if w.Code != 400 {
@@ -116,7 +116,7 @@ func TestTypedEventEditRejectsBadBodiesBeforeStorage(t *testing.T) {
 
 func TestStorageErrorDoesNotExposeBackendDetails(t *testing.T) {
 	w := httptest.NewRecorder()
-	reply.StorageError(w, httptest.NewRequest(http.MethodGet, "/", nil), errors.New("password=secret"))
+	reply.StorageError(w, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil), errors.New("password=secret"))
 	if w.Code != 500 || strings.Contains(w.Body.String(), "secret") {
 		t.Fatal(w.Body.String())
 	}

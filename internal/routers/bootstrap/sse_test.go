@@ -103,7 +103,7 @@ func TestStreamStopsOnWriteAndFlushFailure(t *testing.T) {
 			w.writeErr = failure
 		}
 		calls := 0
-		err := sse.Data(w, httptest.NewRequest(http.MethodGet, "/", nil), "test", sse.Options{Interval: time.Hour}, func(context.Context) (any, error) { calls++; return "data", nil })
+		err := sse.Data(w, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil), "test", sse.Options{Interval: time.Hour}, func(context.Context) (any, error) { calls++; return "data", nil })
 		if !errors.Is(err, failure) || calls != 1 {
 			t.Fatalf("err=%v calls=%d", err, calls)
 		}
@@ -123,7 +123,7 @@ func TestStreamInitialDelayCanBeCanceledWithoutFetch(t *testing.T) {
 func TestStreamTerminalErrorIsFlushedOnce(t *testing.T) {
 	w := httptest.NewRecorder()
 	failure := errors.New("storage offline")
-	err := sse.Data(w, httptest.NewRequest(http.MethodGet, "/", nil), "test", sse.Options{Interval: time.Hour}, func(context.Context) (any, error) { return nil, failure })
+	err := sse.Data(w, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil), "test", sse.Options{Interval: time.Hour}, func(context.Context) (any, error) { return nil, failure })
 	if !errors.Is(err, failure) || !w.Flushed || len(streamResults(t, w.Body.String())) != 1 {
 		t.Fatalf("err=%v body=%s", err, w.Body.String())
 	}

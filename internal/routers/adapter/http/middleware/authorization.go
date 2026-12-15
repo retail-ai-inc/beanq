@@ -76,10 +76,10 @@ func authorizeRequest(r *http.Request, store AuthorizationStore, config ui.Ui, u
 		return actor, nil
 	}
 	status := http.StatusServiceUnavailable
-	switch err {
-	case access.ErrInactive:
+	switch {
+	case errors.Is(err, access.ErrInactive):
 		status = http.StatusUnauthorized
-	case access.ErrForbidden, access.ErrMissingRole:
+	case errors.Is(err, access.ErrForbidden), errors.Is(err, access.ErrMissingRole):
 		status = http.StatusForbidden
 	}
 	return nil, &authorizationError{status, err.Error()}

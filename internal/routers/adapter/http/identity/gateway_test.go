@@ -48,7 +48,7 @@ func TestIndependentGateways(t *testing.T) {
 		{http.MethodPost, "", `{"name":"viewer","roles":[3]}`, NewRole(roles).Add},
 		{http.MethodPatch, "shop-01", `{"id":"other","code":"one"}`, NewTenants(tenants).Edit},
 	} {
-		r := httptest.NewRequest(tc.method, "/", strings.NewReader(tc.body))
+		r := httptest.NewRequestWithContext(context.Background(), tc.method, "/", strings.NewReader(tc.body))
 		r.SetPathValue("id", tc.id)
 		w := httptest.NewRecorder()
 		tc.handle(w, r)

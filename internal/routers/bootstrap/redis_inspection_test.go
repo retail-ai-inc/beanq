@@ -149,7 +149,7 @@ func TestReadPipelinePropagatesAuthorizationAndConnectionErrors(t *testing.T) {
 
 func TestScanBudgetErrorIsVisibleToClient(t *testing.T) {
 	w := httptest.NewRecorder()
-	reply.StorageError(w, httptest.NewRequest(http.MethodGet, "/", nil), redisstore.ErrScanBudget)
+	reply.StorageError(w, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil), redisstore.ErrScanBudget)
 	if w.Code != 503 || !strings.Contains(w.Body.String(), "scan budget") {
 		t.Fatal(w.Body.String())
 	}

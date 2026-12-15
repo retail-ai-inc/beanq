@@ -2,6 +2,7 @@ package redisstore
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/redis/go-redis/v9"
@@ -45,7 +46,7 @@ func ReadBatches(ctx context.Context, client redis.UniversalClient, count int, e
 			return err
 		}
 		for _, cmd := range commands {
-			if err := cmd.Err(); err != nil && !strings.HasPrefix(err.Error(), "WRONGTYPE") && err.Error() != "ERR no such key" && err != redis.Nil {
+			if err := cmd.Err(); err != nil && !strings.HasPrefix(err.Error(), "WRONGTYPE") && err.Error() != "ERR no such key" && !errors.Is(err, redis.Nil) {
 				return err
 			}
 		}

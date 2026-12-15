@@ -82,7 +82,7 @@ func (c *Client) registerUIReporter(lc fx.Lifecycle) {
 	lc.Append(fx.Hook{
 		OnStart: func(context.Context) error {
 			var ctx context.Context
-			ctx, cancel = context.WithCancel(context.Background())
+			ctx, cancel = context.WithCancel(context.Background()) //nolint:gosec // G118: `cancel` is called by the caller during `shutdown`.
 			go func() { defer close(done); runUIQueueReporter(ctx, admin, uiQueueReportInterval) }()
 			return nil
 

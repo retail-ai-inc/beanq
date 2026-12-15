@@ -8,6 +8,8 @@ import (
 	"testing/fstest"
 	"time"
 
+	"context"
+
 	"github.com/retail-ai-inc/beanq/v4/helper/bmongo"
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	routing "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/router"
@@ -35,7 +37,7 @@ func TestModuleLifecycle(t *testing.T) {
 		}
 		app := fxtest.New(t, options).RequireStart()
 		w := httptest.NewRecorder()
-		r.Mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/ping", nil))
+		r.Mux.ServeHTTP(w, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/ping", nil))
 		app.RequireStop()
 		if w.Code != 200 || w.Body.String() != "pong" {
 			t.Fatalf("ping: %d %s", w.Code, w.Body)

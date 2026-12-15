@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"testing"
 
+	"context"
+
 	"github.com/retail-ai-inc/beanq/v4/helper/bstatus"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/request"
 	api "github.com/retail-ai-inc/beanq/v4/internal/routers/client/event"
@@ -13,7 +15,7 @@ import (
 )
 
 func TestEventListAllowsEmptySearchFields(t *testing.T) {
-	r := httptest.NewRequest(http.MethodGet, "/api/v1/events?page=1&pageSize=10&id=&status=&moodType=&topicName=", nil)
+	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/v1/events?page=1&pageSize=10&id=&status=&moodType=&topicName=", nil)
 	page, err := request.ParsePage(r)
 	if err != nil {
 		t.Fatal(err)

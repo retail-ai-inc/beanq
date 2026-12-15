@@ -31,7 +31,7 @@ func TestParsePageBoundaries(t *testing.T) {
 		{"?page=1&page=2", 0, 0, true}, {"?page=9223372036854775807&pageSize=100", 0, 0, true},
 	} {
 		t.Run(tc.query, func(t *testing.T) {
-			page, err := request.ParsePage(httptest.NewRequest(http.MethodGet, "/"+tc.query, nil))
+			page, err := request.ParsePage(httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/"+tc.query, nil))
 			if (err != nil) != tc.invalid {
 				t.Fatalf("page=%+v err=%v", page, err)
 			}
@@ -44,7 +44,7 @@ func TestParsePageBoundaries(t *testing.T) {
 
 func TestEventEditRejectsConflictingPathID(t *testing.T) {
 	for _, body := range []string{`{"id":"other","payload":"x"}`, `{"id":{},"payload":"x"}`, `{"id":[],"payload":"x"}`} {
-		r := httptest.NewRequest(http.MethodPatch, "/", strings.NewReader(body))
+		r := httptest.NewRequestWithContext(context.Background(), http.MethodPatch, "/", strings.NewReader(body))
 		r.SetPathValue("id", bson.NewObjectID().Hex())
 		w := httptest.NewRecorder()
 		(&eventhttp.EventLog{}).Edit(w, r)
@@ -139,7 +139,7 @@ func retryFixture() bson.M {
 }
 
 func runRetry(s *retryTestStore, p *retryTestPublisher, body string) int {
-	r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", strings.NewReader(body))
 	r.SetPathValue("id", bson.NewObjectID().Hex())
 	w := httptest.NewRecorder()
 	cmd := event.NewRetry(mongostore.Retries{RetryStore: s}, p.Publish)
