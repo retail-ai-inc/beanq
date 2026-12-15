@@ -27,13 +27,15 @@ func Run(ctx context.Context, timeout time.Duration, options ...fx.Option) error
 	}
 	done := make(chan error, 1)
 	app := fx.New(fx.NopLogger, fx.Options(options...), fx.Invoke(func(lc fx.Lifecycle, server *http.Server) {
+		var addr string
 		lc.Append(fx.Hook{
 			OnStart: func(ctx context.Context) error {
 				ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", server.Addr)
 				if err != nil {
 					return fmt.Errorf("serve UI: %w", err)
 				}
-				logger.Default().Info("UI started", "addr", ln.Addr().String())
+				addr = ln.Addr().String()
+				logger.Default().Info("UI started", "addr", addr)
 				go func() {
 					err := server.Serve(ln)
 					if errors.Is(err, http.ErrServerClosed) {
@@ -47,8 +49,12 @@ func Run(ctx context.Context, timeout time.Duration, options ...fx.Option) error
 				shutdown, cancel := context.WithTimeout(ctx, timeout)
 				defer cancel()
 				err := server.Shutdown(shutdown)
-				if IsShutdownTimeout(err) {
-					return server.Close()
+				forced := IsShutdownTimeout(err)
+				if forced {
+					err = server.Close()
+				}
+				if err == nil {
+					logger.Default().Info("UI stopped", "addr", addr, "forced", forced)
 				}
 				return err
 			},
