@@ -1,6 +1,7 @@
-package routers
+package bootstrap
 
 import (
+	"context"
 	"io"
 	"io/fs"
 	"net/http"
@@ -10,9 +11,9 @@ import (
 	"testing/fstest"
 	"time"
 
-	"context"
-
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/middleware"
+	workflowhttp "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/workflow"
 )
 
 type deadlineRecorder struct {
@@ -24,7 +25,7 @@ type deadlineRecorder struct {
 func TestHeaderRuleAllowsBootstrapDataImages(t *testing.T) {
 	res := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
-	HeaderRule()(func(http.ResponseWriter, *http.Request) {})(res, req)
+	middleware.HeaderRule()(func(http.ResponseWriter, *http.Request) {})(res, req)
 
 	policy := res.Header().Get("Content-Security-Policy")
 	if !strings.Contains(policy, "img-src 'self' data:") {
@@ -51,7 +52,7 @@ func TestAuthTokenPrefersAuthorizationBearer(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/?token=query-token", nil)
 	req.Header.Set("Authorization", "Bearer header-token")
 
-	token, err := authToken(req)
+	token, err := middleware.AuthToken(req)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -62,16 +63,16 @@ func TestAuthTokenPrefersAuthorizationBearer(t *testing.T) {
 
 func TestAuthTokenRejectsQueryToken(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/?token=query-token", nil)
-	if _, err := authToken(req); err == nil {
+	if _, err := middleware.AuthToken(req); err == nil {
 		t.Fatal("expected query token to be rejected")
 	}
 }
 
 func TestAuthTokenPrefersSessionCookie(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
-	req.AddCookie(&http.Cookie{Name: authCookieName, Value: "cookie-token"})
+	req.AddCookie(&http.Cookie{Name: middleware.AuthCookieName, Value: "cookie-token"})
 	req.Header.Set("Authorization", "Bearer header-token")
-	token, err := authToken(req)
+	token, err := middleware.AuthToken(req)
 	if err != nil || token != "cookie-token" {
 		t.Fatalf("expected cookie token, got %q err=%v", token, err)
 	}
@@ -79,7 +80,7 @@ func TestAuthTokenPrefersSessionCookie(t *testing.T) {
 
 func TestClearSSEWriteDeadline(t *testing.T) {
 	w := &deadlineRecorder{ResponseRecorder: httptest.NewRecorder(), deadline: time.Now()}
-	if err := clearSSEWriteDeadline(w); err != nil {
+	if err := middleware.ClearSSEWriteDeadline(w); err != nil {
 		t.Fatalf("clear write deadline: %v", err)
 	}
 	if !w.called {
@@ -92,7 +93,7 @@ func TestClearSSEWriteDeadline(t *testing.T) {
 
 func TestClearedSSEDeadlineOutlivesServerWriteTimeout(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := clearSSEWriteDeadline(w); err != nil {
+		if err := middleware.ClearSSEWriteDeadline(w); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -129,13 +130,13 @@ func TestAuthTokenRejectsMalformedAuthorizationHeader(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	req.Header.Set("Authorization", "Basic abc")
 
-	if _, err := authToken(req); err == nil {
+	if _, err := middleware.AuthToken(req); err == nil {
 		t.Fatal("expected malformed authorization header error")
 	}
 }
 
 func TestWorkflowListReturnsUnavailableWhenStorageMissing(t *testing.T) {
-	handler := NewWorkFlow(nil)
+	handler := workflowhttp.NewWorkFlow(nil)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/workflow/list", nil)
 	w := httptest.NewRecorder()
 
@@ -147,7 +148,7 @@ func TestWorkflowListReturnsUnavailableWhenStorageMissing(t *testing.T) {
 }
 
 func TestWorkflowDeleteRequiresID(t *testing.T) {
-	handler := NewWorkFlow(nil)
+	handler := workflowhttp.NewWorkFlow(nil)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/workflow/delete", nil)
 	w := httptest.NewRecorder()
 
@@ -161,7 +162,7 @@ func TestWorkflowDeleteRequiresID(t *testing.T) {
 func TestLegacyAllowGoogleRouteIsRegistered(t *testing.T) {
 	assets := fstest.MapFS{"ui/index.html": &fstest.MapFile{Data: []byte("ok")}}
 	modified := map[string]time.Time{"/index.html": time.Now()}
-	router := RouterList(fs.FS(assets), modified, nil, nil, nil, "beanq", ui.Ui{})
+	router := testRouter(t, fs.FS(assets), modified, "beanq", ui.Ui{})
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/login/allowGoogle", nil)
 	w := httptest.NewRecorder()
 
@@ -180,10 +181,10 @@ func TestStaticAssetCachingAndIsolation(t *testing.T) {
 		"ui2/index.html":   &fstest.MapFile{Data: []byte("wrong root")},
 		"other/index.html": &fstest.MapFile{Data: []byte("other")},
 	}
-	router := RouterList(fs.FS(assets), map[string]time.Time{
+	router := testRouter(t, fs.FS(assets), map[string]time.Time{
 		"/index.html": modifiedAt,
 		"/app.js":     modifiedAt,
-	}, nil, nil, nil, "beanq", ui.Ui{})
+	}, "beanq", ui.Ui{})
 
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	res := httptest.NewRecorder()

@@ -1,14 +1,15 @@
-package routers
+package bootstrap
 
 import (
 	"context"
-	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"testing/fstest"
 	"time"
+
+	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 )
 
 func TestManagementUIComponentsRequireAuthentication(t *testing.T) {
@@ -19,7 +20,7 @@ func TestManagementUIComponentsRequireAuthentication(t *testing.T) {
 		"ui/src/pages/home.vue":  &fstest.MapFile{Data: []byte("home")},
 	}
 	now := time.Now()
-	router := RouterList(fs.FS(assets), map[string]time.Time{"/index.html": now, "/src/layout/main.vue": now, "/src/pages/login.vue": now, "/src/pages/home.vue": now}, nil, nil, nil, "beanq", ui.Ui{})
+	router := testRouter(t, fs.FS(assets), map[string]time.Time{"/index.html": now, "/src/layout/main.vue": now, "/src/pages/login.vue": now, "/src/pages/home.vue": now}, "beanq", ui.Ui{})
 	for _, tc := range []struct {
 		path string
 		want int

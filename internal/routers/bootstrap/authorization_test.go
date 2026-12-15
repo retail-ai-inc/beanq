@@ -1,4 +1,4 @@
-package routers
+package bootstrap
 
 import (
 	"context"
@@ -16,6 +16,10 @@ import (
 	"github.com/retail-ai-inc/beanq/v4/helper/bjwt"
 	"github.com/retail-ai-inc/beanq/v4/helper/bmongo"
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/middleware"
+	routing "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/router"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/domain/identity"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/infrastructure/persistence/mongo"
 )
 
 type fakeAuthorizationStore struct {
@@ -29,6 +33,7 @@ type fakeAuthorizationStore struct {
 func activeStore(permissions ...int) *fakeAuthorizationStore {
 	return &fakeAuthorizationStore{user: &bmongo.User{Account: "user@example.com", Active: 1, RoleId: "role"}, permissions: permissions}
 }
+
 func (s *fakeAuthorizationStore) ActiveAccount(context.Context, string) (*bmongo.User, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -39,24 +44,28 @@ func (s *fakeAuthorizationStore) ActiveAccount(context.Context, string) (*bmongo
 	copy := *s.user
 	return &copy, s.accountErr
 }
+
 func (s *fakeAuthorizationStore) RolePermissions(context.Context, string) ([]int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.roleCalls++
 	return append([]int(nil), s.permissions...), s.roleErr
 }
+
 func (s *fakeAuthorizationStore) AddOptLog(context.Context, map[string]any) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.audits++
 	return nil
 }
+
 func authTestConfig() ui.Ui {
 	config := ui.Ui{}
 	config.Root.UserName = "root"
 	config.JwtKey = "permission-test-key"
 	return config
 }
+
 func signedRequest(t *testing.T, method, path, username string) *http.Request {
 	t.Helper()
 	token, err := bjwt.MakeHsToken(bjwt.Claim{UserName: username, RegisteredClaims: jwt.RegisteredClaims{
@@ -76,7 +85,7 @@ func TestProtectedRouteDeniesBeforeBusinessHandler(t *testing.T) {
 		store *fakeAuthorizationStore
 		want  int
 	}{
-		{"no-permission", activeStore(int(PermissionRedisKeyRead)), http.StatusForbidden},
+		{"no-permission", activeStore(int(identity.PermissionRedisKeyRead)), http.StatusForbidden},
 		{"inactive", &fakeAuthorizationStore{user: &bmongo.User{Active: 0}}, http.StatusUnauthorized},
 		{"deleted", &fakeAuthorizationStore{accountErr: bmongo.ErrInactiveAccount}, http.StatusUnauthorized},
 		{"account-storage-error", &fakeAuthorizationStore{accountErr: errors.New("database secret")}, http.StatusServiceUnavailable},
@@ -90,13 +99,13 @@ func TestProtectedRouteDeniesBeforeBusinessHandler(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			router := NewRouter()
-			router.config = authTestConfig()
+			router := routing.NewRouter()
+			router.Config = authTestConfig()
 			if tc.store != nil {
-				router.store = tc.store
+				router.Store = mongostore.Accounts{AccountStore: tc.store}
 			}
 			called := false
-			router.Protected("DELETE /api/v1/redis/keys/{key}", PermissionRedisKeyDelete, func(http.ResponseWriter, *http.Request) { called = true })
+			router.Protected("DELETE /api/v1/redis/keys/{key}", identity.PermissionRedisKeyDelete, func(http.ResponseWriter, *http.Request) { called = true })
 			request := signedRequest(t, http.MethodDelete, "/api/v1/redis/keys/beanq:test", "user@example.com")
 			request.Header.Set("X-Role-Id", "40")
 			recorder := httptest.NewRecorder()
@@ -115,15 +124,15 @@ func TestProtectedRouteDeniesBeforeBusinessHandler(t *testing.T) {
 }
 
 func TestAuthorizationSnapshotAndRevocation(t *testing.T) {
-	store := activeStore(int(PermissionRedisLogRetry))
-	router := NewRouter()
-	router.store = store
-	router.config = authTestConfig()
+	store := activeStore(int(identity.PermissionRedisLogRetry))
+	router := routing.NewRouter()
+	router.Store = mongostore.Accounts{AccountStore: store}
+	router.Config = authTestConfig()
 	calls := 0
-	router.Protected("POST /retry", PermissionRedisLogRetry, func(w http.ResponseWriter, r *http.Request) {
+	router.Protected("POST /retry", identity.PermissionRedisLogRetry, func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		actor := r.Context().Value(principalKey{}).(*principal)
-		if actor.Username != "user@example.com" || r.Context().Value(UserName) != "user@example.com" {
+		actor := r.Context().Value(middleware.PrincipalKey{}).(*middleware.Principal)
+		if actor.Username != "user@example.com" || r.Context().Value(middleware.UserName) != "user@example.com" {
 			t.Fatal("missing principal")
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -152,9 +161,9 @@ func TestAuthorizationSnapshotAndRevocation(t *testing.T) {
 func TestAccountRouteChecksStateWithoutRequiringRole(t *testing.T) {
 	store := activeStore()
 	store.roleErr = bmongo.ErrRoleUnavailable
-	router := NewRouter()
-	router.store = store
-	router.config = authTestConfig()
+	router := routing.NewRouter()
+	router.Store = mongostore.Accounts{AccountStore: store}
+	router.Config = authTestConfig()
 	router.Account("POST /self", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	request := signedRequest(t, http.MethodPost, "/self", "user@example.com")
 	recorder := httptest.NewRecorder()
@@ -172,7 +181,7 @@ func TestAccountRouteChecksStateWithoutRequiringRole(t *testing.T) {
 
 func TestMissingPolicyDeniedEvenForRoot(t *testing.T) {
 	recorder := httptest.NewRecorder()
-	Auth(nil, authTestConfig())(func(http.ResponseWriter, *http.Request) { t.Fatal("unclassified route ran") })(recorder, signedRequest(t, http.MethodGet, "/unclassified", "root"))
+	middleware.Auth(nil, authTestConfig())(func(http.ResponseWriter, *http.Request) { t.Fatal("unclassified route ran") })(recorder, signedRequest(t, http.MethodGet, "/unclassified", "root"))
 	if recorder.Code != http.StatusForbidden {
 		t.Fatal(recorder.Code)
 	}
@@ -186,7 +195,7 @@ func TestInvalidRouteRegistrationFailsImmediately(t *testing.T) {
 					t.Fatal("invalid registration did not panic")
 				}
 			}()
-			router := NewRouter()
+			router := routing.NewRouter()
 			handler := func(http.ResponseWriter, *http.Request) {}
 			switch kind {
 			case "unclassified":
@@ -201,9 +210,9 @@ func TestInvalidRouteRegistrationFailsImmediately(t *testing.T) {
 }
 
 func TestRootUsesDeclaredPermissionsWithoutMongo(t *testing.T) {
-	router := NewRouter()
-	router.config = authTestConfig()
-	router.Protected("DELETE /key", PermissionRedisKeyDelete, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	router := routing.NewRouter()
+	router.Config = authTestConfig()
+	router.Protected("DELETE /key", identity.PermissionRedisKeyDelete, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	recorder := httptest.NewRecorder()
 	router.Mux.ServeHTTP(recorder, signedRequest(t, http.MethodDelete, "/key", "root"))
 	if recorder.Code != http.StatusNoContent {
@@ -213,31 +222,31 @@ func TestRootUsesDeclaredPermissionsWithoutMongo(t *testing.T) {
 
 func TestProductionRoutesHaveExplicitPolicies(t *testing.T) {
 	assets := fstest.MapFS{"ui/index.html": &fstest.MapFile{Data: []byte("ok")}}
-	router := RouterList(fs.FS(assets), map[string]time.Time{"/index.html": time.Now()}, nil, nil, nil, "beanq", authTestConfig())
+	router := testRouter(t, fs.FS(assets), map[string]time.Time{"/index.html": time.Now()}, "beanq", authTestConfig())
 	public := map[string]bool{"GET /": true, "GET /ping": true, "POST /api/v1/auth/login": true, "POST /api/v1/auth/logout": true,
 		"GET /api/v1/auth/google": true, "GET /api/v1/auth/google/callback": true, "GET /api/v1/auth/google/config": true, "GET /login/allowGoogle": true,
 		"GET /src/layout/main.vue": true, "GET /src/pages/login.vue": true}
 	account := map[string]bool{"GET /api/v1/auth/me": true, "POST /api/v1/users/check-password": true}
-	for pattern, policy := range router.policies {
+	for pattern, policy := range router.Policies {
 		if pattern == "GET /src/{path...}" {
-			if policy.mode != accessAccount {
+			if policy.Mode != middleware.AccessAccount {
 				t.Fatalf("management assets must require account: %s", pattern)
 			}
 			continue
 		}
 		if public[pattern] {
-			if policy.mode != accessPublic {
+			if policy.Mode != middleware.AccessPublic {
 				t.Fatal(pattern)
 			}
 			continue
 		}
 		if account[pattern] {
-			if policy.mode != accessAccount {
+			if policy.Mode != middleware.AccessAccount {
 				t.Fatal(pattern)
 			}
 			continue
 		}
-		if policy.mode != accessPermission || !validPermission(policy.permission) {
+		if policy.Mode != middleware.AccessPermission || !policy.Permission.Valid() {
 			t.Fatalf("unprotected route %s", pattern)
 		}
 		// Every administrative route must reject anonymous requests before touching storage.
@@ -250,16 +259,16 @@ func TestProductionRoutesHaveExplicitPolicies(t *testing.T) {
 			t.Fatalf("anonymous route %s: %d %s", pattern, recorder.Code, recorder.Body.String())
 		}
 	}
-	expected := map[string]Permission{
-		"GET /api/v1/redis/keys": PermissionRedisKeyRead, "DELETE /api/v1/redis/keys/{key}": PermissionRedisKeyDelete,
-		"GET /api/v1/logs": PermissionRedisLogRead, "GET /api/v1/logs/{id}": PermissionRedisLogRead,
-		"DELETE /api/v1/logs/{id}": PermissionRedisLogDelete, "POST /api/v1/logs/{id}/retry": PermissionRedisLogRetry,
-		"POST /api/v1/notifications/test": PermissionConfig, "GET /api/v1/clients": PermissionRedisInfo,
-		"GET /api/v1/nodes": PermissionRedisInfo, "GET /api/v1/dashboard/metrics": PermissionHome,
-		"GET /api/v1/pods": PermissionHome, "GET /api/v1/dashboard/pods/stream": PermissionHome,
+	expected := map[string]middleware.Permission{
+		"GET /api/v1/redis/keys": identity.PermissionRedisKeyRead, "DELETE /api/v1/redis/keys/{key}": identity.PermissionRedisKeyDelete,
+		"GET /api/v1/logs": identity.PermissionRedisLogRead, "GET /api/v1/logs/{id}": identity.PermissionRedisLogRead,
+		"DELETE /api/v1/logs/{id}": identity.PermissionRedisLogDelete, "POST /api/v1/logs/{id}/retry": identity.PermissionRedisLogRetry,
+		"POST /api/v1/notifications/test": identity.PermissionConfig, "GET /api/v1/clients": identity.PermissionRedisInfo,
+		"GET /api/v1/nodes": identity.PermissionRedisInfo, "GET /api/v1/dashboard/metrics": identity.PermissionHome,
+		"GET /api/v1/pods": identity.PermissionHome, "GET /api/v1/dashboard/pods/stream": identity.PermissionHome,
 	}
 	for pattern, permission := range expected {
-		if router.policies[pattern].permission != permission {
+		if router.Policies[pattern].Permission != permission {
 			t.Fatalf("wrong policy: %s", pattern)
 		}
 	}
@@ -268,11 +277,11 @@ func TestProductionRoutesHaveExplicitPolicies(t *testing.T) {
 func TestSSERevocationUsesCurrentAccountAndPermissions(t *testing.T) {
 	for _, disable := range []bool{false, true} {
 		t.Run(map[bool]string{false: "role-revoked", true: "account-disabled"}[disable], func(t *testing.T) {
-			store := activeStore(int(PermissionRedisMonitor))
+			store := activeStore(int(identity.PermissionRedisMonitor))
 			request := signedRequest(t, http.MethodGet, "/stream", "user@example.com")
-			request = request.WithContext(context.WithValue(request.Context(), policyKey{}, accessPolicy{mode: accessPermission, permission: PermissionRedisMonitor}))
+			request = request.WithContext(context.WithValue(request.Context(), middleware.PolicyKey{}, middleware.AccessPolicy{Mode: middleware.AccessPermission, Permission: identity.PermissionRedisMonitor}))
 			recorder := httptest.NewRecorder()
-			authSSE(store, authTestConfig(), "redis_monitor", time.Millisecond)(func(w http.ResponseWriter, r *http.Request) {
+			middleware.AuthSSEWithInterval(mongostore.Accounts{AccountStore: store}, authTestConfig(), "redis_monitor", time.Millisecond)(func(w http.ResponseWriter, r *http.Request) {
 				store.mu.Lock()
 				if disable {
 					store.user.Active = 0
@@ -294,13 +303,13 @@ func TestSSERevocationUsesCurrentAccountAndPermissions(t *testing.T) {
 
 func TestSessionInfoReturnsExplicitRootAndEmptyPermissions(t *testing.T) {
 	for _, root := range []bool{false, true} {
-		router := NewRouter()
-		router.config = authTestConfig()
+		router := routing.NewRouter()
+		router.Config = authTestConfig()
 		store := activeStore()
 		if !root {
-			router.store = store
+			router.Store = mongostore.Accounts{AccountStore: store}
 		}
-		router.Account("GET /me", router.sessionInfo)
+		router.Account("GET /me", router.SessionInfo)
 		username := "user@example.com"
 		if root {
 			username = "root"

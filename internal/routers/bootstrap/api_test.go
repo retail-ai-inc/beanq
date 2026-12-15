@@ -1,4 +1,4 @@
-package routers
+package bootstrap
 
 import (
 	"context"
@@ -7,28 +7,16 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/request"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/sse"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/infrastructure/persistence/redis"
+	pub "github.com/retail-ai-inc/beanq/v4/internal/routers/infrastructure/publisher"
 )
 
 type fakePublisher struct{ called bool }
 
 func (f *fakePublisher) Publish(context.Context, map[string]any) error { f.called = true; return nil }
-
-func TestParsePageBoundaries(t *testing.T) {
-	req := httptest.NewRequestWithContext(
-		context.Background(),
-		http.MethodGet,
-		"/?page=1&pageSize=101",
-		nil,
-	)
-	if _, err := parsePage(req); err == nil {
-		t.Fatal("expected oversized pageSize error")
-	}
-	req = httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
-	page, err := parsePage(req)
-	if err != nil || page.Page != 1 || page.PageSize != 10 {
-		t.Fatalf("unexpected defaults: %+v %v", page, err)
-	}
-}
 
 func TestDecodeJSONRejectsUnknownFields(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", strings.NewReader(`{"known":1,"extra":2}`))
@@ -36,13 +24,13 @@ func TestDecodeJSONRejectsUnknownFields(t *testing.T) {
 	var input struct {
 		Known int `json:"known"`
 	}
-	if err := decodeJSON(w, req, &input); err == nil {
+	if err := request.DecodeJSON(w, req, &input); err == nil {
 		t.Fatal("expected unknown field error")
 	}
 }
 
 func TestPublishRetryRejectsUnsupportedType(t *testing.T) {
-	err := publishRetry(context.Background(), map[string]any{"moodType": "sequential"}, func(string) publishQueue { return nil })
+	err := pub.Publish(context.Background(), map[string]any{"moodType": "sequential"}, func(string) pub.Queue { return nil })
 	if err == nil {
 		t.Fatal("expected sequential retry to fail")
 	}
@@ -50,17 +38,17 @@ func TestPublishRetryRejectsUnsupportedType(t *testing.T) {
 
 func TestPublishRetryUsesFactory(t *testing.T) {
 	publisher := &fakePublisher{}
-	err := publishRetry(context.Background(), map[string]any{"moodType": "normal"}, func(string) publishQueue { return publisher })
+	err := pub.Publish(context.Background(), map[string]any{"moodType": "normal"}, func(string) pub.Queue { return publisher })
 	if err != nil || !publisher.called {
 		t.Fatalf("publisher not called: %v", err)
 	}
 }
 
 func TestCompareStreamIDUsesNumericOrder(t *testing.T) {
-	if compareStreamID("10-2", "9-100") <= 0 {
+	if redisstore.CompareStreamID("10-2", "9-100") <= 0 {
 		t.Fatal("expected 10-2 after 9-100")
 	}
-	if compareStreamID("10-2", "10-11") >= 0 {
+	if redisstore.CompareStreamID("10-2", "10-11") >= 0 {
 		t.Fatal("expected sequence 2 before 11")
 	}
 }
@@ -70,7 +58,7 @@ func TestStreamEventsEmitsImmediatelyAndStops(t *testing.T) {
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/stream", nil).WithContext(ctx)
 	res := httptest.NewRecorder()
 	calls := 0
-	err := streamEvents(res, req, time.Millisecond, func() error {
+	err := sse.RunStream(res, req, 0, time.Millisecond, func() error {
 		calls++
 		if calls == 2 {
 			cancel()

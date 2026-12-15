@@ -1,8 +1,10 @@
-package routers
+package bootstrap
 
 import (
 	"net/url"
 	"testing"
+
+	identityhttp "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/identity"
 )
 
 func TestGoogleLoginDeploymentPath(t *testing.T) {
@@ -14,10 +16,10 @@ func TestGoogleLoginDeploymentPath(t *testing.T) {
 				t.Fatal(err)
 			}
 			want := "https://www.aa.com" + prefix + "/#/login?authenticated=1"
-			if got := googleLoginRedirect(parsed); got != want {
+			if got := identityhttp.GoogleLoginRedirect(parsed); got != want {
 				t.Fatalf("redirect = %q, want %q", got, want)
 			}
-			if got := googleOAuthCookiePath(callback); got != parsed.Path {
+			if got := identityhttp.GoogleOAuthCookiePath(callback); got != parsed.Path {
 				t.Fatalf("cookie path = %q, want %q", got, parsed.Path)
 			}
 			if parsed.String() != callback {

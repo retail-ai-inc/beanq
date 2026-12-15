@@ -1,4 +1,4 @@
-package routers
+package bootstrap
 
 import (
 	"context"
@@ -8,19 +8,24 @@ import (
 	"testing"
 
 	"github.com/retail-ai-inc/beanq/v4/helper/bmongo"
+	adminhttp "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/administration"
+	identityhttp "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/identity"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/middleware"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/request"
+	reply "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/response"
 )
 
 func TestJSONHandlersRejectOversizedBodies(t *testing.T) {
-	large := strings.Repeat("a", maxRequestBody)
+	large := strings.Repeat("a", request.MaxRequestBody)
 	cases := []struct {
 		name    string
-		handler HandleFunc
+		handler middleware.HandleFunc
 		body    string
 	}{
-		{"config", (&RedisInfo{mgo: &bmongo.BMongo{}}).Config, `{"google":{"clientId":"` + large + `"}}`},
-		{"notification", (&Login{}).TestNotify, `{"smtp":{"host":"` + large + `"}}`},
-		{"tenant-add", (&Tenants{}).Add, `{"code":"` + large + `"}`},
-		{"tenant-edit", (&Tenants{}).Edit, `{"code":"` + large + `"}`},
+		{"config", adminhttp.NewRedisInfo(nil, &bmongo.BMongo{}).Config, `{"google":{"clientId":"` + large + `"}}`},
+		{"notification", (&identityhttp.Login{}).TestNotify, `{"smtp":{"host":"` + large + `"}}`},
+		{"tenant-add", (&identityhttp.Tenants{}).Add, `{"code":"` + large + `"}`},
+		{"tenant-edit", (&identityhttp.Tenants{}).Edit, `{"code":"` + large + `"}`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -42,20 +47,20 @@ func TestDecodeJSONBodyBoundaryAndTrailingData(t *testing.T) {
 		name, body string
 		tooLarge   bool
 	}{
-		{"at-limit", `{"value":"` + strings.Repeat("a", maxRequestBody-len(`{"value":""}`)) + `"}`, false},
-		{"trailing-whitespace", `{}` + strings.Repeat(" ", maxRequestBody), true},
+		{"at-limit", `{"value":"` + strings.Repeat("a", request.MaxRequestBody-len(`{"value":""}`)) + `"}`, false},
+		{"trailing-whitespace", `{}` + strings.Repeat(" ", request.MaxRequestBody), true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var input struct {
 				Value string `json:"value"`
 			}
 			recorder := httptest.NewRecorder()
-			err := decodeJSON(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", strings.NewReader(tc.body)), &input)
+			err := request.DecodeJSON(recorder, httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", strings.NewReader(tc.body)), &input)
 			if tc.tooLarge {
 				if err == nil {
 					t.Fatal("oversized body accepted")
 				}
-				writeBadRequest(recorder, err)
+				reply.BadRequest(recorder, err)
 				if recorder.Code != http.StatusRequestEntityTooLarge {
 					t.Fatalf("status=%d", recorder.Code)
 				}
@@ -69,7 +74,7 @@ func TestDecodeJSONBodyBoundaryAndTrailingData(t *testing.T) {
 func TestLimitedJSONPreservesLegacyUnknownFields(t *testing.T) {
 	var input struct{ Value string }
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", strings.NewReader(`{"Value":"ok","legacyField":true}`))
-	if err := decodeJSONBody(httptest.NewRecorder(), req, &input, false); err != nil {
+	if err := request.DecodeJSONBody(httptest.NewRecorder(), req, &input, false); err != nil {
 		t.Fatal(err)
 	}
 	if input.Value != "ok" {

@@ -1,4 +1,4 @@
-package routers
+package bootstrap
 
 import (
 	"context"
@@ -13,6 +13,8 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/retail-ai-inc/beanq/v4/helper/bjwt"
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/middleware"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/domain/identity"
 )
 
 func awaitSSECancellation(t *testing.T, ctx context.Context) {
@@ -25,24 +27,24 @@ func awaitSSECancellation(t *testing.T, ctx context.Context) {
 }
 
 func TestSSEAuthorizationExpires(t *testing.T) {
-	ctx, stop := watchSSEAuthorization(context.Background(), time.Now().Add(30*time.Millisecond), time.Hour, func(context.Context) error { return nil })
+	ctx, stop := middleware.WatchSSEAuthorization(context.Background(), time.Now().Add(30*time.Millisecond), time.Hour, func(context.Context) error { return nil })
 	defer stop()
 	awaitSSECancellation(t, ctx)
-	if !errors.Is(context.Cause(ctx), errSSEAuthorization) {
+	if !errors.Is(context.Cause(ctx), middleware.ErrSSEAuthorization) {
 		t.Fatal(context.Cause(ctx))
 	}
 }
 
 func TestSSEAuthorizationRevocationStopsWatcher(t *testing.T) {
 	var checks atomic.Int32
-	ctx, stop := watchSSEAuthorization(context.Background(), time.Now().Add(time.Hour), time.Millisecond, func(context.Context) error {
+	ctx, stop := middleware.WatchSSEAuthorization(context.Background(), time.Now().Add(time.Hour), time.Millisecond, func(context.Context) error {
 		checks.Add(1)
 		return errors.New("account disabled or role revoked")
 	})
 	awaitSSECancellation(t, ctx)
 	stop()
 	stop()
-	if !errors.Is(context.Cause(ctx), errSSEAuthorization) || checks.Load() != 1 {
+	if !errors.Is(context.Cause(ctx), middleware.ErrSSEAuthorization) || checks.Load() != 1 {
 		t.Fatalf("cause=%v checks=%d", context.Cause(ctx), checks.Load())
 	}
 }
@@ -50,7 +52,7 @@ func TestSSEAuthorizationRevocationStopsWatcher(t *testing.T) {
 func TestSSEAuthorizationDisconnectCancelsLookup(t *testing.T) {
 	parent, disconnect := context.WithCancel(context.Background())
 	started := make(chan struct{})
-	ctx, stop := watchSSEAuthorization(parent, time.Now().Add(time.Hour), time.Millisecond, func(checkCtx context.Context) error {
+	ctx, stop := middleware.WatchSSEAuthorization(parent, time.Now().Add(time.Hour), time.Millisecond, func(checkCtx context.Context) error {
 		close(started)
 		<-checkCtx.Done()
 		return checkCtx.Err()
@@ -71,7 +73,7 @@ func TestSSEAuthorizationDisconnectCancelsLookup(t *testing.T) {
 func TestSSEWriterBlocksDataAfterRevocation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	recorder := httptest.NewRecorder()
-	writer := &sseAuthorizedWriter{ResponseWriter: recorder, ctx: ctx}
+	writer := &middleware.SseAuthorizedWriter{ResponseWriter: recorder, Ctx: ctx}
 	cancel()
 	if n, err := writer.Write([]byte("secret")); n != 0 || !errors.Is(err, context.Canceled) {
 		t.Fatalf("n=%d err=%v", n, err)
@@ -93,9 +95,9 @@ func TestAuthSSEEndsHandlerAndEmitsAuthError(t *testing.T) {
 	}
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/v1/events", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
-	req = req.WithContext(context.WithValue(req.Context(), policyKey{}, accessPolicy{mode: accessPermission, permission: PermissionEventRead}))
+	req = req.WithContext(context.WithValue(req.Context(), middleware.PolicyKey{}, middleware.AccessPolicy{Mode: middleware.AccessPermission, Permission: identity.PermissionEventRead}))
 	recorder := httptest.NewRecorder()
-	AuthSSE(nil, config, "event_log")(func(w http.ResponseWriter, r *http.Request) {
+	middleware.AuthSSE(nil, config, "event_log")(func(w http.ResponseWriter, r *http.Request) {
 		deadline, ok := r.Context().Deadline()
 		if !ok || !deadline.Equal(expires.Time) {
 			t.Error("missing JWT expiry deadline")
@@ -121,9 +123,9 @@ func TestAuthSSERejectsMissingExpiration(t *testing.T) {
 	}
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/v1/events", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
-	req = req.WithContext(context.WithValue(req.Context(), policyKey{}, accessPolicy{mode: accessPermission, permission: PermissionEventRead}))
+	req = req.WithContext(context.WithValue(req.Context(), middleware.PolicyKey{}, middleware.AccessPolicy{Mode: middleware.AccessPermission, Permission: identity.PermissionEventRead}))
 	recorder := httptest.NewRecorder()
-	AuthSSE(nil, config, "event_log")(func(http.ResponseWriter, *http.Request) { t.Error("handler called without expiry") })(recorder, req)
+	middleware.AuthSSE(nil, config, "event_log")(func(http.ResponseWriter, *http.Request) { t.Error("handler called without expiry") })(recorder, req)
 	if !strings.Contains(recorder.Body.String(), "1004") {
 		t.Fatal(recorder.Body.String())
 	}
