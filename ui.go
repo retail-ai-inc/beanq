@@ -7,19 +7,18 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
-	"os"
-	"os/signal"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
+	"github.com/redis/go-redis/v9"
 	"github.com/retail-ai-inc/beanq/v4/helper/berror"
 	"github.com/retail-ai-inc/beanq/v4/helper/bmongo"
 	"github.com/retail-ai-inc/beanq/v4/helper/logger"
-	"github.com/retail-ai-inc/beanq/v4/internal/boptions"
-	"github.com/retail-ai-inc/beanq/v4/internal/routers"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/router"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/bootstrap"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.uber.org/fx"
 )
 
 const (
@@ -50,45 +49,54 @@ func (c *Client) serveHTTP(ctx context.Context) error {
 		return err
 	}
 
-	workflowMongoCollection, disconnectWorkflowMongo, err := c.workflowMongoCollection(ctx)
-	if err != nil {
-		return err
+	client, ok := c.driver.(redis.UniversalClient)
+	if !ok || client == nil {
+		return berror.ErrUnsupportedBroker.WithMessage("ui requires redis driver")
 	}
-	defer disconnectWorkflowMongo()
-
-	rlist, err := routers.RedisRouterList(
-		views,
-		files,
-		c.driver,
-		c.historyMongoStore(),
-		workflowMongoCollection,
-		c.config.Redis.Prefix,
-		c.config.UI,
-	)
-	if err != nil {
-		return berror.ErrUnsupportedBroker.WithMessage(err.Error())
-	}
-
 	addr, err := uiListenAddr(c.config.UI.Port)
 	if err != nil {
 		return err
 	}
-	logger.Default().Info("UI started", "addr", addr)
-
-	reporterCtx, stopReporter := context.WithCancel(ctx)
-	defer stopReporter()
-	c.startUIQueueReporter(reporterCtx)
-
-	return runUIServer(ctx, newUIServer(addr, rlist.Mux), c.gracefulShutdownTimeout())
+	collection, disconnect, err := c.workflowMongoCollection(ctx)
+	if err != nil {
+		return err
+	}
+	// Keep cleanup outside Fx so constructor and graph failures also release the connection.
+	defer disconnect()
+	deps := bootstrap.Dependencies{
+		Assets: views, Modified: files, Redis: client, History: c.historyMongoStore(),
+		Workflow: collection, Prefix: c.config.Redis.Prefix, UI: c.config.UI,
+	}
+	return bootstrap.Run(ctx, c.gracefulShutdownTimeout(), bootstrap.Module(deps),
+		fx.Provide(func(r *router.Router) *http.Server { return newUIServer(addr, r.Mux) }),
+		fx.Invoke(c.registerUIReporter))
 }
 
-func (c *Client) startUIQueueReporter(ctx context.Context) {
+func (c *Client) registerUIReporter(lc fx.Lifecycle) {
 	admin, ok := c.broker.(adminReporter)
 	if !ok {
 		return
 	}
+	var cancel context.CancelFunc
+	done := make(chan struct{})
+	lc.Append(fx.Hook{
+		OnStart: func(context.Context) error {
+			var ctx context.Context
+			ctx, cancel = context.WithCancel(context.Background()) //nolint:gosec // G118: `cancel` is called by the caller during `shutdown`.
+			go func() { defer close(done); runUIQueueReporter(ctx, admin, uiQueueReportInterval) }()
+			return nil
 
-	go runUIQueueReporter(ctx, admin, uiQueueReportInterval)
+		},
+		OnStop: func(ctx context.Context) error {
+			cancel()
+			select {
+			case <-done:
+				return nil
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		},
+	})
 }
 
 func runUIQueueReporter(ctx context.Context, admin adminReporter, interval time.Duration) {
@@ -175,51 +183,6 @@ func newUIServer(addr string, handler http.Handler) *http.Server {
 		WriteTimeout:      uiWriteTimeout,
 		IdleTimeout:       uiIdleTimeout,
 	}
-}
-
-func runUIServer(ctx context.Context, server *http.Server, shutdownTimeout time.Duration) error {
-	if shutdownTimeout <= 0 {
-		shutdownTimeout = boptions.DefaultGracefulShutdownTimeout
-	}
-	nctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-
-	errCh := make(chan error, 1)
-	go func() {
-		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			errCh <- fmt.Errorf("serve UI: %w", err)
-			return
-		}
-		errCh <- nil
-	}()
-
-	select {
-	case err := <-errCh:
-		return err
-	case <-nctx.Done():
-	}
-
-	logger.Default().Info("Prepare to shut down")
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), shutdownTimeout)
-	defer shutdownCancel()
-
-	if err := server.Shutdown(shutdownCtx); err != nil {
-		if isUIShutdownTimeout(err) {
-			logger.Default().Warn("Graceful shutdown timed out; closing server")
-			if closeErr := server.Close(); closeErr != nil && !errors.Is(closeErr, http.ErrServerClosed) {
-				return fmt.Errorf("force close UI server: %w", closeErr)
-			}
-			logger.Default().Info("Server stopped")
-			return nil
-		}
-		return fmt.Errorf("shut down UI server: %w", err)
-	}
-	logger.Default().Info("Server stopped")
-	return nil
-}
-
-func isUIShutdownTimeout(err error) bool {
-	return errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled)
 }
 
 func uiListenAddr(port string) (string, error) {

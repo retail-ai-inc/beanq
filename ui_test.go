@@ -3,12 +3,16 @@ package beanq
 import (
 	"context"
 	"errors"
+	"github.com/retail-ai-inc/beanq/v4/internal/routers/bootstrap"
+	"net"
 	"net/http"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"testing/fstest"
 	"time"
+
+	"go.uber.org/fx"
 )
 
 func TestUIListenAddr(t *testing.T) {
@@ -160,7 +164,7 @@ func TestNewUIServerTimeouts(t *testing.T) {
 }
 
 func TestRunUIServerReturnsListenError(t *testing.T) {
-	err := runUIServer(context.Background(), newUIServer("127.0.0.1:-1", http.NewServeMux()), time.Second)
+	err := bootstrap.Run(context.Background(), time.Second, fx.Supply(newUIServer("127.0.0.1:-1", http.NewServeMux())))
 	if err == nil || !strings.Contains(err.Error(), "serve UI") {
 		t.Fatalf("expected wrapped listen error, got %v", err)
 	}
@@ -169,19 +173,45 @@ func TestRunUIServerReturnsListenError(t *testing.T) {
 func TestRunUIServerStopsWithCanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := runUIServer(ctx, newUIServer("127.0.0.1:0", http.NewServeMux()), time.Second); err != nil {
+	if err := bootstrap.Run(ctx, time.Second, fx.Supply(newUIServer("127.0.0.1:0", http.NewServeMux()))); err != nil {
 		t.Fatalf("runUIServer returned error while stopping: %v", err)
 	}
 }
 
 func TestIsUIShutdownTimeout(t *testing.T) {
-	if !isUIShutdownTimeout(context.DeadlineExceeded) {
+	if !bootstrap.IsShutdownTimeout(context.DeadlineExceeded) {
 		t.Fatal("expected context deadline exceeded to be treated as shutdown timeout")
 	}
-	if !isUIShutdownTimeout(context.Canceled) {
+	if !bootstrap.IsShutdownTimeout(context.Canceled) {
 		t.Fatal("expected context canceled to be treated as shutdown timeout")
 	}
-	if isUIShutdownTimeout(errors.New("boom")) {
+	if bootstrap.IsShutdownTimeout(errors.New("boom")) {
 		t.Fatal("did not expect unrelated errors to be treated as shutdown timeout")
+	}
+}
+
+func TestUIStopsAfterStart(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	started := make(chan struct{})
+	server := newUIServer("127.0.0.1:0", http.NewServeMux())
+	server.BaseContext = func(net.Listener) context.Context { close(started); return context.Background() }
+	done := make(chan error, 1)
+	go func() { done <- bootstrap.Run(ctx, time.Second, fx.Supply(server)) }()
+	select {
+	case <-started:
+		cancel()
+	case err := <-done:
+		t.Fatalf("UI exited before start: %v", err)
+	case <-ctx.Done():
+		t.Fatal("UI did not start")
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("UI did not stop")
 	}
 }
