@@ -201,6 +201,8 @@ func (s *partitionReaderState) resetReadBackoff() {
 }
 
 func (r *partitionRuntime[T]) worker(ctx context.Context, channel, topic string, dispatch <-chan partitionDispatch[T], handler public.CallbackWithRetry) {
+	ctx, cancel := remoteProcessingContext(ctx, handler)
+	defer cancel()
 	for {
 		select {
 		case <-ctx.Done():
