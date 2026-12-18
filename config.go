@@ -31,6 +31,7 @@ import (
 
 	"github.com/retail-ai-inc/beanq/v4/helper/berror"
 	"github.com/retail-ai-inc/beanq/v4/helper/logger"
+	"github.com/retail-ai-inc/beanq/v4/helper/security"
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	"github.com/retail-ai-inc/beanq/v4/internal/boptions"
 	"github.com/retail-ai-inc/beanq/v4/internal/driver/bredis"
@@ -133,9 +134,10 @@ type (
 		SSL                   SSL                   `json:"ssl" mapstructure:"ssl"`
 	}
 	BeanqConfig struct {
-		Health                   Health `json:"health" mapstructure:"health"`
-		Broker                   string `json:"broker" mapstructure:"broker"`
-		UI                       ui.Ui  `json:"ui" mapstructure:"ui"`
+		Health                   Health            `json:"health" mapstructure:"health"`
+		Broker                   string            `json:"broker" mapstructure:"broker"`
+		UI                       ui.Ui             `json:"ui" mapstructure:"ui"`
+		Security                 security.Security `json:"security" mapstructure:"security"`
 		*Mongo                   `json:"mongo" mapstructure:"mongo"`
 		DebugLog                 `json:"debugLog" mapstructure:"debugLog"`
 		Queue                    `mapstructure:",squash"`
@@ -175,6 +177,7 @@ func (t *BeanqConfig) Resolve() (ResolvedConfig, error) {
 }
 
 func cloneBeanqConfig(config BeanqConfig) BeanqConfig {
+	config.Security = config.Security.Clone()
 	if config.Mongo == nil {
 		return config
 	}
@@ -247,6 +250,7 @@ func (t *BeanqConfig) ApplyDefaults() {
 	t.applyRedisDefaults()
 	t.applyQueueDefaults()
 	t.applyMongoDefaults()
+	t.Security.ApplyDefaults()
 }
 
 func (t *BeanqConfig) applyRedisDefaults() {
@@ -384,6 +388,9 @@ func (t *BeanqConfig) Validate() error {
 	}
 	if err := validateRegisteredBrokerConfig(t); err != nil {
 		return err
+	}
+	if err := t.Security.Validate(); err != nil {
+		return berror.ErrInvalidConfig.WithMessage(err.Error())
 	}
 	if t.requiresMongo() {
 		return t.validateMongo()
