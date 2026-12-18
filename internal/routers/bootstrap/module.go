@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"github.com/redis/go-redis/v9"
 	"github.com/retail-ai-inc/beanq/v4/helper/bmongo"
+	"github.com/retail-ai-inc/beanq/v4/helper/security"
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	adminhttp "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/administration"
 	dashhttp "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/dashboard"
@@ -52,6 +53,7 @@ var modules = fx.Options(
 
 		func(d Dependencies) string { return d.Prefix },
 		func(d Dependencies) ui.Ui { return d.UI },
+		func(d Dependencies) security.Cookie { return d.Security.Cookie },
 	),
 	identityModule,
 	module("dashboard", dashhttp.DashboardRoutes, dashhttp.NewDashboard, dashhttp.NewPod),

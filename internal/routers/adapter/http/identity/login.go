@@ -15,6 +15,7 @@ import (
 	"github.com/retail-ai-inc/beanq/v4/helper/googleAuth"
 	"github.com/retail-ai-inc/beanq/v4/helper/grecaptcha"
 	"github.com/retail-ai-inc/beanq/v4/helper/response"
+	"github.com/retail-ai-inc/beanq/v4/helper/security"
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	"github.com/retail-ai-inc/beanq/v4/internal/capture"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/middleware"
@@ -31,10 +32,11 @@ type Login struct {
 	nodes   NodeReader
 	gateway identity.LoginGateway
 	ui      ui.Ui
+	cookie  security.Cookie
 }
 
-func NewLogin(nodes NodeReader, gateway identity.LoginGateway, ui ui.Ui) *Login {
-	return &Login{nodes: nodes, gateway: gateway, ui: ui}
+func NewLogin(nodes NodeReader, gateway identity.LoginGateway, ui ui.Ui, cookie security.Cookie) *Login {
+	return &Login{nodes: nodes, gateway: gateway, ui: ui, cookie: cookie}
 }
 
 func (t *Login) Login(w http.ResponseWriter, r *http.Request) {
@@ -105,13 +107,13 @@ func (t *Login) Login(w http.ResponseWriter, r *http.Request) {
 
 	nodeId := t.nodes.NodeID(r.Context())
 
-	middleware.SetAuthCookie(w, r, token, expires)
+	middleware.SetAuthCookie(w, r, token, expires, t.cookie)
 	result.Data = map[string]any{"account": username, "roles": roles, "nodeId": nodeId, "isRoot": username == t.ui.Root.UserName}
 	_ = result.Json(w, http.StatusOK)
 }
 
 func (t *Login) Logout(w http.ResponseWriter, r *http.Request) {
-	middleware.ClearAuthCookie(w, r)
+	middleware.ClearAuthCookie(w, r, t.cookie)
 	result, release := response.Get()
 	defer release()
 	_ = result.Json(w, http.StatusOK)
@@ -217,7 +219,7 @@ func (t *Login) GoogleCallBack(w http.ResponseWriter, r *http.Request) {
 		_ = res.Json(w, http.StatusInternalServerError)
 		return
 	}
-	middleware.SetAuthCookie(w, r, jwtToken, expires)
+	middleware.SetAuthCookie(w, r, jwtToken, expires, t.cookie)
 	callbackURL, err := url.Parse(config.Google.CallBackUrl)
 	if err != nil || callbackURL.Scheme == "" || callbackURL.Host == "" {
 		res.Code = berror.InternalServerErrorCode

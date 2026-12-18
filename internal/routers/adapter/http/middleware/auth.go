@@ -11,19 +11,20 @@ import (
 	"github.com/retail-ai-inc/beanq/v4/helper/bjwt"
 	"github.com/retail-ai-inc/beanq/v4/helper/bstatus"
 	"github.com/retail-ai-inc/beanq/v4/helper/response"
+	"github.com/retail-ai-inc/beanq/v4/helper/security"
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	reply "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/response"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/sse"
 	tokens "github.com/retail-ai-inc/beanq/v4/internal/routers/infrastructure/auth"
 )
 
-const AuthCookieName = "beanq_session"
+const AuthCookieName = security.DefaultCookieName
 
-func AuthSSE(x AuthorizationStore, ui ui.Ui, name string) Middleware {
-	return AuthSSEWithInterval(x, ui, name, 30*time.Second)
+func AuthSSE(x AuthorizationStore, ui ui.Ui, name, cookieName string) Middleware {
+	return AuthSSEWithInterval(x, ui, name, cookieName, 30*time.Second)
 }
 
-func AuthSSEWithInterval(x AuthorizationStore, ui ui.Ui, name string, recheckInterval time.Duration) Middleware {
+func AuthSSEWithInterval(x AuthorizationStore, ui ui.Ui, name, cookieName string, recheckInterval time.Duration) Middleware {
 	return func(next HandleFunc) HandleFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			flusher, ok := w.(http.Flusher)
@@ -37,7 +38,7 @@ func AuthSSEWithInterval(x AuthorizationStore, ui ui.Ui, name string, recheckInt
 			result, cancelr := response.Get()
 			defer cancelr()
 
-			token, err := authenticate(r, ui)
+			token, err := authenticate(r, ui, cookieName)
 			if err != nil {
 				writeSSEAuthError(w, flusher, result, name, berror.AuthExpireCode, err)
 				return
@@ -67,7 +68,7 @@ func AuthSSEWithInterval(x AuthorizationStore, ui ui.Ui, name string, recheckInt
 			authRequest := r
 			ctx, stop := WatchSSEAuthorization(r.Context(), token.ExpiresAt.Time, recheckInterval, func(ctx context.Context) error {
 				request := authRequest.WithContext(ctx)
-				if _, err := authenticate(request, ui); err != nil {
+				if _, err := authenticate(request, ui, cookieName); err != nil {
 					return err
 				}
 				_, err := authorizeRequest(request, x, ui, token.UserName)
@@ -93,13 +94,13 @@ type contextKey struct{}
 
 var UserName = &contextKey{}
 
-func Auth(x AuthorizationStore, ui ui.Ui) Middleware {
+func Auth(x AuthorizationStore, ui ui.Ui, cookieName string) Middleware {
 	return func(next HandleFunc) HandleFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			result, cancelr := response.Get()
 			defer cancelr()
 
-			token, err := authenticate(r, ui)
+			token, err := authenticate(r, ui, cookieName)
 			if err != nil {
 				result.Code = berror.AuthExpireCode
 				result.Msg = err.Error()
@@ -127,16 +128,16 @@ func Auth(x AuthorizationStore, ui ui.Ui) Middleware {
 	}
 }
 
-func authenticate(r *http.Request, ui ui.Ui) (*bjwt.Claim, error) {
-	auth, err := AuthToken(r)
+func authenticate(r *http.Request, ui ui.Ui, cookieName string) (*bjwt.Claim, error) {
+	auth, err := AuthToken(r, cookieName)
 	if err != nil {
 		return nil, err
 	}
 	return tokens.Verify(auth, ui)
 }
 
-func AuthToken(r *http.Request) (string, error) {
-	if cookie, err := r.Cookie(AuthCookieName); err == nil {
+func AuthToken(r *http.Request, cookieName string) (string, error) {
+	if cookie, err := r.Cookie(cookieName); err == nil {
 		if token := strings.TrimSpace(cookie.Value); token != "" {
 			return token, nil
 		}
@@ -185,12 +186,39 @@ func RequireStorage(available bool) Middleware {
 	}
 }
 
-func SetAuthCookie(w http.ResponseWriter, r *http.Request, token string, expires time.Time) {
-	http.SetCookie(w, &http.Cookie{Name: AuthCookieName, Value: token, Path: "/", Expires: expires, MaxAge: int(time.Until(expires).Seconds()), HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode})
+func newAuthCookie(r *http.Request, cfg security.Cookie) *http.Cookie {
+	secure := r.TLS != nil
+	if cfg.Secure != nil {
+		secure = *cfg.Secure
+	}
+	sameSite := http.SameSiteStrictMode
+	switch cfg.SameSite {
+	case "lax":
+		sameSite = http.SameSiteLaxMode
+	case "none":
+		sameSite = http.SameSiteNoneMode
+	case "default":
+		sameSite = http.SameSiteDefaultMode
+	}
+	return &http.Cookie{
+		Name: cfg.Name, Path: cfg.Path, Domain: cfg.Domain,
+		HttpOnly: cfg.HTTPOnly == nil || *cfg.HTTPOnly, Secure: secure, SameSite: sameSite,
+	}
 }
 
-func ClearAuthCookie(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, &http.Cookie{Name: AuthCookieName, Path: "/", MaxAge: -1, HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode})
+func SetAuthCookie(w http.ResponseWriter, r *http.Request, token string, expires time.Time, cfg security.Cookie) {
+	cookie := newAuthCookie(r, cfg)
+	cookie.Value = token
+	cookie.Expires = expires
+	cookie.MaxAge = int(time.Until(expires).Seconds())
+	http.SetCookie(w, cookie)
+}
+
+func ClearAuthCookie(w http.ResponseWriter, r *http.Request, cfg security.Cookie) {
+	cookie := newAuthCookie(r, cfg)
+	cookie.MaxAge = -1
+	cookie.Expires = time.Unix(1, 0)
+	http.SetCookie(w, cookie)
 }
 
 func writeSSEAuthError(w http.ResponseWriter, flusher http.Flusher, result *response.Result, name, code string, err error) {

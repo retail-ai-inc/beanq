@@ -42,7 +42,6 @@ func (router *Router) RegisterStatic(assets fs.FS, modFiles map[string]time.Time
 		etag := fmt.Sprintf("\"%d\"", modTime.UnixNano())
 		w.Header().Set("Last-Modified", lastModified)
 		w.Header().Set("ETag", etag)
-		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if assetPath == "/index.html" {
 			w.Header().Set("Cache-Control", "no-cache")
 		} else {

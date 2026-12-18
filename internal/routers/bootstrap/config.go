@@ -6,6 +6,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 	"github.com/retail-ai-inc/beanq/v4/helper/bmongo"
+	"github.com/retail-ai-inc/beanq/v4/helper/security"
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
@@ -18,4 +19,5 @@ type Dependencies struct {
 	Workflow *mongo.Collection
 	Prefix   string
 	UI       ui.Ui
+	Security security.HTTP
 }

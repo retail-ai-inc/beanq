@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/retail-ai-inc/beanq/v4/helper/security"
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/middleware"
 	workflowhttp "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/workflow"
@@ -25,7 +26,9 @@ type deadlineRecorder struct {
 func TestHeaderRuleAllowsBootstrapDataImages(t *testing.T) {
 	res := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
-	middleware.HeaderRule()(func(http.ResponseWriter, *http.Request) {})(res, req)
+	var cfg security.HTTP
+	cfg.ApplyDefaults()
+	middleware.HeaderRule(cfg.Header)(func(http.ResponseWriter, *http.Request) {})(res, req)
 
 	policy := res.Header().Get("Content-Security-Policy")
 	if !strings.Contains(policy, "img-src 'self' data:") {
@@ -52,7 +55,7 @@ func TestAuthTokenPrefersAuthorizationBearer(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/?token=query-token", nil)
 	req.Header.Set("Authorization", "Bearer header-token")
 
-	token, err := middleware.AuthToken(req)
+	token, err := middleware.AuthToken(req, middleware.AuthCookieName)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -63,7 +66,7 @@ func TestAuthTokenPrefersAuthorizationBearer(t *testing.T) {
 
 func TestAuthTokenRejectsQueryToken(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/?token=query-token", nil)
-	if _, err := middleware.AuthToken(req); err == nil {
+	if _, err := middleware.AuthToken(req, middleware.AuthCookieName); err == nil {
 		t.Fatal("expected query token to be rejected")
 	}
 }
@@ -72,7 +75,7 @@ func TestAuthTokenPrefersSessionCookie(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	req.AddCookie(&http.Cookie{Name: middleware.AuthCookieName, Value: "cookie-token"})
 	req.Header.Set("Authorization", "Bearer header-token")
-	token, err := middleware.AuthToken(req)
+	token, err := middleware.AuthToken(req, middleware.AuthCookieName)
 	if err != nil || token != "cookie-token" {
 		t.Fatalf("expected cookie token, got %q err=%v", token, err)
 	}
@@ -130,7 +133,7 @@ func TestAuthTokenRejectsMalformedAuthorizationHeader(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	req.Header.Set("Authorization", "Basic abc")
 
-	if _, err := middleware.AuthToken(req); err == nil {
+	if _, err := middleware.AuthToken(req, middleware.AuthCookieName); err == nil {
 		t.Fatal("expected malformed authorization header error")
 	}
 }
@@ -213,5 +216,57 @@ func TestStaticAssetCachingAndIsolation(t *testing.T) {
 	router.Mux.ServeHTTP(res, req)
 	if res.Code != http.StatusNotFound {
 		t.Fatalf("ui2 path status = %d, want %d", res.Code, http.StatusNotFound)
+	}
+}
+
+func TestConfiguredCookieLifecycle(t *testing.T) {
+	cfg := security.Cookie{Name: "custom", Path: "/api", Domain: "example.org", Secure: new(true), HTTPOnly: new(false), SameSite: "none"}
+	req := httptest.NewRequest(http.MethodGet, "http://example.org/api", nil)
+	for _, clear := range []bool{false, true} {
+		res := httptest.NewRecorder()
+		if clear {
+			middleware.ClearAuthCookie(res, req, cfg)
+		} else {
+			middleware.SetAuthCookie(res, req, "session-token", time.Now().Add(time.Hour), cfg)
+		}
+		cookies := res.Result().Cookies()
+		if len(cookies) != 1 {
+			t.Fatal("expected one session cookie")
+		}
+		cookie := cookies[0]
+		if cookie.Name != cfg.Name || cookie.Domain != cfg.Domain || cookie.Path != cfg.Path || !cookie.Secure || cookie.HttpOnly || cookie.SameSite != http.SameSiteNoneMode {
+			t.Fatal("incorrect cookie attributes")
+		}
+		if clear {
+			if cookie.Value != "" || cookie.MaxAge != -1 || !cookie.Expires.Before(time.Now()) {
+				t.Fatal("cookie not expired")
+			}
+			continue
+		}
+		req.AddCookie(cookie)
+		req.Header.Set("Authorization", "Bearer fallback")
+		token, err := middleware.AuthToken(req, cfg.Name)
+		if err != nil || token != "session-token" || cookie.MaxAge <= 0 {
+			t.Fatal("custom cookie was not used")
+		}
+	}
+}
+
+func TestConfiguredSecurityHeaders(t *testing.T) {
+	cfg := security.HTTP{Header: security.Header{XSSProtection: "1; mode=block", ContentTypeNosniff: "nosniff", XFrameOptions: "DENY", HSTSMaxAge: new(0), ContentSecurityPolicy: "default-src 'none'", ReferrerPolicy: "no-referrer"}}
+	cfg.ApplyDefaults()
+	router := assemble(Dependencies{Assets: fstest.MapFS{"ui/index.html": &fstest.MapFile{Data: []byte("ok")}}, Modified: map[string]time.Time{"/index.html": time.Now()}, Security: cfg}, groups{}, nil)
+	for _, path := range []string{"/", "/src/private.vue"} {
+		res := httptest.NewRecorder()
+		router.Mux.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "https://example.org"+path, nil))
+		for name, want := range map[string]string{
+			"X-XSS-Protection": "1; mode=block", "X-Content-Type-Options": "nosniff",
+			"X-Frame-Options": "DENY", "Strict-Transport-Security": "max-age=0",
+			"Content-Security-Policy": "default-src 'none'", "Referrer-Policy": "no-referrer",
+		} {
+			if got := res.Header().Get(name); got != want {
+				t.Errorf("%s %s = %q, want %q", path, name, got, want)
+			}
+		}
 	}
 }

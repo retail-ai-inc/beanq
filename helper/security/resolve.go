@@ -6,6 +6,8 @@ import (
 	"strings"
 )
 
+const DefaultCookieName = "beanq_session"
+
 const defaultCSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com ; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.gstatic.com https://www.google.com; frame-src https://www.google.com https://recaptcha.google.com; connect-src 'self' https://www.google.com ;"
 
 func (cfg Security) Clone() Security {
@@ -23,7 +25,11 @@ func (cfg Security) Clone() Security {
 }
 
 func (cfg *Security) ApplyDefaults() {
-	header, cookie := &cfg.HTTP.Header, &cfg.HTTP.Cookie
+	cfg.HTTP.ApplyDefaults()
+}
+
+func (cfg *HTTP) ApplyDefaults() {
+	header, cookie := &cfg.Header, &cfg.Cookie
 	if header.ContentTypeNosniff == "" {
 		header.ContentTypeNosniff = "nosniff"
 	}
@@ -37,7 +43,7 @@ func (cfg *Security) ApplyDefaults() {
 		header.ReferrerPolicy = "strict-origin-when-cross-origin"
 	}
 	if cookie.Name == "" {
-		cookie.Name = "beanq_session"
+		cookie.Name = DefaultCookieName
 	}
 	if cookie.Path == "" {
 		cookie.Path = "/"
