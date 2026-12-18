@@ -221,7 +221,7 @@ func TestStaticAssetCachingAndIsolation(t *testing.T) {
 
 func TestConfiguredCookieLifecycle(t *testing.T) {
 	cfg := security.Cookie{Name: "custom", Path: "/api", Domain: "example.org", Secure: new(true), HTTPOnly: new(false), SameSite: "none"}
-	req := httptest.NewRequest(http.MethodGet, "http://example.org/api", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.org/api", nil)
 	for _, clear := range []bool{false, true} {
 		res := httptest.NewRecorder()
 		if clear {
@@ -258,7 +258,7 @@ func TestConfiguredSecurityHeaders(t *testing.T) {
 	router := assemble(Dependencies{Assets: fstest.MapFS{"ui/index.html": &fstest.MapFile{Data: []byte("ok")}}, Modified: map[string]time.Time{"/index.html": time.Now()}, Security: cfg}, groups{}, nil)
 	for _, path := range []string{"/", "/src/private.vue"} {
 		res := httptest.NewRecorder()
-		router.Mux.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "https://example.org"+path, nil))
+		router.Mux.ServeHTTP(res, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "https://example.org"+path, nil))
 		for name, want := range map[string]string{
 			"X-XSS-Protection": "1; mode=block", "X-Content-Type-Options": "nosniff",
 			"X-Frame-Options": "DENY", "Strict-Transport-Security": "max-age=0",
