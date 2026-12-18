@@ -479,6 +479,26 @@ _, err := consumer.BQ().
       "fromAddress": "noreply@retail-ai.jp"
     }
   },
+  "security": {
+    "http": {
+      "header": {
+        "xssProtection": "1; mode=block",
+        "contentTypeNosniff": "nosniff",
+        "xFrameOptions": "SAMEORIGIN",
+        "hstsMaxAge": 31536000,
+        "contentSecurityPolicy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com ; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.gstatic.com https://www.google.com; frame-src https://www.google.com https://recaptcha.google.com; connect-src 'self' https://www.google.com ;",
+        "referrerPolicy": "strict-origin-when-cross-origin"
+      },
+      "cookie": {
+        "name": "beanq_session",
+        "path": "/",
+        "domain": "",
+        "httpOnly": true,
+        "secure": true,
+        "sameSite": "strict"
+      }
+    }
+  },
   "health": {
     "port": "7777",
     "host": "0.0.0.0"
@@ -607,6 +627,50 @@ _, err := consumer.BQ().
 | `workflow.retry` | 0 | Workflow retry count |
 | `workflow.async` | false | Run workflow tasks asynchronously |
 | `workflow.storage` | mongo | Workflow record storage backend |
+
+### HTTP Security Parameters
+
+The optional `security.http` settings control response headers and the dashboard session cookie. The tables show what Beanq uses when you omit a field. The example above explicitly enables `secure`, sets a one-year HSTS policy and sends the legacy `X-XSS-Protection` header.
+
+#### HTTP Security Headers
+
+Set these fields under `security.http.header`.
+
+| Parameter | Type | Default | Response header | Description |
+|-----------|------|---------|-----------------|-------------|
+| `xssProtection` | string | Omitted | `X-XSS-Protection` | Controls the legacy XSS filter in older browsers. Modern browsers rely on CSP for this protection. |
+| `contentTypeNosniff` | string | `nosniff` | `X-Content-Type-Options` | Tells browsers to respect the declared content type. |
+| `xFrameOptions` | string | `SAMEORIGIN` | `X-Frame-Options` | Limits which pages can embed the dashboard in a frame. |
+| `hstsMaxAge` | integer | Omitted | `Strict-Transport-Security` | Sets the number of seconds browsers should require HTTPS for this host. |
+| `contentSecurityPolicy` | string | Policy shown above | `Content-Security-Policy` | Controls which scripts, styles, images, frames and network connections the dashboard can use. |
+| `referrerPolicy` | string | `strict-origin-when-cross-origin` | `Referrer-Policy` | Controls how much of the referring URL the browser shares with a destination. |
+
+#### Authentication Cookie
+
+Set these fields under `security.http.cookie`. Login sets the cookie with the same expiration time as the JWT. Both API requests and server-sent events (SSE) use the configured cookie name. Logout clears the cookie using the same name, path and domain.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `name` | string | `beanq_session` | Cookie name used to read and store the session token. |
+| `path` | string | `/` | URL path prefix where the browser sends the cookie. Include all routes that require authentication. |
+| `domain` | string | Empty | An empty value limits the cookie to the host that set it. An explicit domain also covers its subdomains. |
+| `httpOnly` | boolean | `true` | Prevents JavaScript from reading the cookie. |
+| `secure` | boolean | Automatic | When omitted, Beanq sets the Secure attribute if the incoming request uses TLS. An explicit value overrides this check. |
+| `sameSite` | string | `strict` | Controls when the browser sends the cookie across sites. Values are case-insensitive. |
+
+| `sameSite` value | Browser behavior |
+|------------------|------------------|
+| `strict` | Sends the cookie only with same-site requests. |
+| `lax` | Also sends the cookie on qualifying cross-site navigations, such as following a top-level GET link. |
+| `none` | Allows cross-site use subject to browser policy. Requires an explicit `secure: true`. |
+| `default` | Omits the SameSite attribute so the browser applies its own default. |
+
+#### Security Configuration Notes
+
+- **HTTPS and reverse proxies.** Set `secure` to `true` in production, especially when a proxy terminates TLS and forwards HTTP to Beanq. For local development over plain HTTP, omit `secure` or set it to `false`.
+- **HSTS.** Enable HSTS only when the host is ready for HTTPS. Browsers honor the header over HTTPS and remember the policy for the configured duration. To clear a stored policy, send `hstsMaxAge` set to `0` over HTTPS. Omitting the field stops sending the header but leaves existing policies in place until they expire.
+- **CSP.** The built-in policy permits inline scripts and styles, runtime Vue compilation and Google reCAPTCHA resources. A custom policy replaces the entire default. Test login and dashboard rendering before deploying a stricter policy.
+- **Validation.** Beanq rejects header values containing line breaks, negative HSTS durations, invalid cookie names, unsupported SameSite values and `sameSite` set to `none` without explicit `secure: true`.
 
 ### Redis Parameters
 
