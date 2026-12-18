@@ -94,10 +94,10 @@ func TestAuthSSEEndsHandlerAndEmitsAuthError(t *testing.T) {
 		t.Fatal(err)
 	}
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/v1/events", nil)
-	req.Header.Set("Authorization", "Bearer "+token)
+	req.AddCookie(&http.Cookie{Name: "custom_session", Value: token})
 	req = req.WithContext(context.WithValue(req.Context(), middleware.PolicyKey{}, middleware.AccessPolicy{Mode: middleware.AccessPermission, Permission: identity.PermissionEventRead}))
 	recorder := httptest.NewRecorder()
-	middleware.AuthSSE(nil, config, "event_log")(func(w http.ResponseWriter, r *http.Request) {
+	middleware.AuthSSE(nil, config, "event_log", "custom_session")(func(w http.ResponseWriter, r *http.Request) {
 		deadline, ok := r.Context().Deadline()
 		if !ok || !deadline.Equal(expires.Time) {
 			t.Error("missing JWT expiry deadline")
@@ -125,7 +125,7 @@ func TestAuthSSERejectsMissingExpiration(t *testing.T) {
 	req.Header.Set("Authorization", "Bearer "+token)
 	req = req.WithContext(context.WithValue(req.Context(), middleware.PolicyKey{}, middleware.AccessPolicy{Mode: middleware.AccessPermission, Permission: identity.PermissionEventRead}))
 	recorder := httptest.NewRecorder()
-	middleware.AuthSSE(nil, config, "event_log")(func(http.ResponseWriter, *http.Request) { t.Error("handler called without expiry") })(recorder, req)
+	middleware.AuthSSE(nil, config, "event_log", middleware.AuthCookieName)(func(http.ResponseWriter, *http.Request) { t.Error("handler called without expiry") })(recorder, req)
 	if !strings.Contains(recorder.Body.String(), "1004") {
 		t.Fatal(recorder.Body.String())
 	}

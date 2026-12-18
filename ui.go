@@ -66,6 +66,7 @@ func (c *Client) serveHTTP(ctx context.Context) error {
 	deps := bootstrap.Dependencies{
 		Assets: views, Modified: files, Redis: client, History: c.historyMongoStore(),
 		Workflow: collection, Prefix: c.config.Redis.Prefix, UI: c.config.UI,
+		Security: c.config.Security.HTTP,
 	}
 	return bootstrap.Run(ctx, c.gracefulShutdownTimeout(), bootstrap.Module(deps),
 		fx.Provide(func(r *router.Router) *http.Server { return newUIServer(addr, r.Mux) }),

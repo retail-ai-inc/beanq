@@ -181,7 +181,7 @@ func TestAccountRouteChecksStateWithoutRequiringRole(t *testing.T) {
 
 func TestMissingPolicyDeniedEvenForRoot(t *testing.T) {
 	recorder := httptest.NewRecorder()
-	middleware.Auth(nil, authTestConfig())(func(http.ResponseWriter, *http.Request) { t.Fatal("unclassified route ran") })(recorder, signedRequest(t, http.MethodGet, "/unclassified", "root"))
+	middleware.Auth(nil, authTestConfig(), middleware.AuthCookieName)(func(http.ResponseWriter, *http.Request) { t.Fatal("unclassified route ran") })(recorder, signedRequest(t, http.MethodGet, "/unclassified", "root"))
 	if recorder.Code != http.StatusForbidden {
 		t.Fatal(recorder.Code)
 	}
@@ -281,7 +281,7 @@ func TestSSERevocationUsesCurrentAccountAndPermissions(t *testing.T) {
 			request := signedRequest(t, http.MethodGet, "/stream", "user@example.com")
 			request = request.WithContext(context.WithValue(request.Context(), middleware.PolicyKey{}, middleware.AccessPolicy{Mode: middleware.AccessPermission, Permission: identity.PermissionRedisMonitor}))
 			recorder := httptest.NewRecorder()
-			middleware.AuthSSEWithInterval(mongostore.Accounts{AccountStore: store}, authTestConfig(), "redis_monitor", time.Millisecond)(func(w http.ResponseWriter, r *http.Request) {
+			middleware.AuthSSEWithInterval(mongostore.Accounts{AccountStore: store}, authTestConfig(), "redis_monitor", middleware.AuthCookieName, time.Millisecond)(func(w http.ResponseWriter, r *http.Request) {
 				store.mu.Lock()
 				if disable {
 					store.user.Active = 0

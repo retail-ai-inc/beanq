@@ -15,6 +15,7 @@ func assemble(d Dependencies, g groups, store middleware.AuthorizationStore) *ro
 	r := routing.NewRouter()
 	r.Store = store
 	r.Config = d.UI
+	r.Security = d.Security
 	r.RegisterStatic(d.Assets, d.Modified)
 	for _, register := range g.Routes {
 		register(r)
@@ -22,4 +23,7 @@ func assemble(d Dependencies, g groups, store middleware.AuthorizationStore) *ro
 	return r
 }
 
-func Module(d Dependencies) fx.Option { return fx.Options(fx.Supply(d), modules) }
+func Module(d Dependencies) fx.Option {
+	d.Security.ApplyDefaults()
+	return fx.Options(fx.Supply(d), modules)
+}

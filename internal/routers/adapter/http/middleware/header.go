@@ -2,15 +2,29 @@ package middleware
 
 import (
 	"net/http"
+	"strconv"
+
+	"github.com/retail-ai-inc/beanq/v4/helper/security"
 )
 
-func HeaderRule() Middleware {
+func HeaderRule(cfg security.Header) Middleware {
+	headers := map[string]string{
+		"X-XSS-Protection":        cfg.XSSProtection,
+		"X-Content-Type-Options":  cfg.ContentTypeNosniff,
+		"Content-Security-Policy": cfg.ContentSecurityPolicy,
+		"X-Frame-Options":         cfg.XFrameOptions,
+		"Referrer-Policy":         cfg.ReferrerPolicy,
+	}
+	if cfg.HSTSMaxAge != nil {
+		headers["Strict-Transport-Security"] = "max-age=" + strconv.Itoa(*cfg.HSTSMaxAge)
+	}
 	return func(next HandleFunc) HandleFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("X-Content-Type-Options", "nosniff")
-			w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com ; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.gstatic.com https://www.google.com; frame-src https://www.google.com https://recaptcha.google.com; connect-src 'self' https://www.google.com ;")
-			w.Header().Set("X-Frame-Options", "SAMEORIGIN")
-			w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+			for name, value := range headers {
+				if value != "" {
+					w.Header().Set(name, value)
+				}
+			}
 			next(w, r)
 		}
 	}
