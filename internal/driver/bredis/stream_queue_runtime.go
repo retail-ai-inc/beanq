@@ -80,7 +80,9 @@ func (a *streamQueueAdapter) Read(ctx context.Context, group, consumer string, p
 	}
 	return items, nil
 }
-func (a *streamQueueAdapter) Process(ctx context.Context, _, _, group, _ string, item streamQueueDispatch, handler public.CallbackWithRetry) {
+func (a *streamQueueAdapter) Process(ctx context.Context, _, _, group, consumer string, item streamQueueDispatch, handler public.CallbackWithRetry) {
+	ctx, consumer, stopLease := a.remoteLease(ctx, handler, group, consumer, item)
+	defer stopLease()
 	result, ok := executeMessage(ctx, public.Stream{Data: item.message.Values, Id: item.message.ID, Channel: group, Stream: item.stream}, handler, a.base.captureConfig)
 	if !ok {
 		return
@@ -94,7 +96,7 @@ func (a *streamQueueAdapter) Process(ctx context.Context, _, _, group, _ string,
 		logger.LogRuntimeError(ctx, err)
 		return
 	}
-	if err := ackAndDelete(ctx, a.client, a.base.wait, item.stream, group, item.message.ID); err != nil {
+	if err := a.acknowledge(ctx, handler, group, consumer, item); err != nil {
 		logger.LogRuntimeError(ctx, err)
 	}
 }
