@@ -44,8 +44,15 @@ function runtime(savedLocale = 'en') {
 }
 
 function templateOf(source) {
-    const head = source.split(/<script\b|<style\b/)[0];
+    const head = source.split(/<script\b|<style\b/i)[0];
     return head.slice(head.indexOf('<template>') + '<template>'.length, head.lastIndexOf('</template>'));
+}
+function scriptOf(source) {
+    return source.match(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/i)?.[1];
+}
+function templateForTextChecks(source) {
+    // Keep source tokens separate when omitting comments and interpolations.
+    return templateOf(source).replace(/<!--[\s\S]*?-->/g, '\n').replace(/\{\{[\s\S]*?}}/g, '\n');
 }
 function decodeEntities(value) {
     const named = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', middot: '·', laquo: '«', raquo: '»'};
@@ -57,6 +64,13 @@ function decodeEntities(value) {
         return String.fromCodePoint(name.startsWith('#x') ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10));
     });
 }
+
+test('component inspection matches script tag case and preserves source token boundaries', () => {
+    assert.equal(scriptOf('<SCRIPT setup>const value = 1;</ScRiPt >'), 'const value = 1;');
+    assert.equal(templateOf('<template><p>content</p></template><SCRIPT>const value = 1;</SCRIPT>'), '<p>content</p>');
+    assert.equal(templateForTextChecks('<template><!<!-- ignored -->--></template>'), '<!\n-->');
+    assert.equal(templateForTextChecks('<template><{{ value }}!--</template>'), '<\n!--');
+});
 
 test('every language has nonempty messages with matching interpolation parameters', async () => {
     const {context, diagnostics} = runtime();
@@ -103,7 +117,7 @@ test('all Vue templates compile and component scripts have valid syntax', () => 
         const source = read(file);
         context.template = templateOf(source);
         vm.runInContext('Vue.compile(template, {decodeEntities})', context, {filename: file});
-        const script = source.match(/<script(?: setup)?[^>]*>([\s\S]*?)<\/script>/)?.[1];
+        const script = scriptOf(source);
         if (script) new vm.Script(script.replace(/^import\s+.*?;?\s*$/gm, '').replace(/export default /, 'const component = '), {filename: file});
     }
     for (const file of scripts) new vm.Script(read(file), {filename: file});
@@ -113,7 +127,7 @@ test('all Vue templates compile and component scripts have valid syntax', () => 
 test('templates contain no untranslated text or static accessibility labels', () => {
     const allowedText = new Set(['BeanQ', 'Mongo', 'SSL', 'Redis', 'Google', 'Slack', 'Retail AI Inc', 'SMTP', 'SendGrid']);
     for (const file of components) {
-        const template = templateOf(read(file)).replace(/<!--[\s\S]*?-->/g, '').replace(/\{\{[\s\S]*?}}/g, '');
+        const template = templateForTextChecks(read(file));
         const tags = /<(?:[^>"']|"[^"]*"|'[^']*')*>/g;
         const chunks = template.replace(tags, '\n').replace(/&[^;]+;/g, '').split('\n').map(text => text.trim()).filter(text => /[a-z\u3040-\u30ff\u4e00-\u9fff]/i.test(text));
         for (const text of chunks) assert(allowedText.has(text), `${file}: hardcoded text ${JSON.stringify(text)}`);
