@@ -3,6 +3,7 @@ package identity
 import (
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/base64"
 	"errors"
 	"net"
@@ -29,14 +30,18 @@ import (
 type NodeReader interface{ NodeID(context.Context) string }
 
 type Login struct {
-	nodes   NodeReader
-	gateway identity.LoginGateway
-	ui      ui.Ui
-	cookie  security.Cookie
+	nodes    NodeReader
+	gateway  identity.LoginGateway
+	ui       ui.Ui
+	cookie   security.Cookie
+	sessions *tokens.Manager
+	oauth    func(*capture.Config) (googleAuth.Provider, error)
 }
 
-func NewLogin(nodes NodeReader, gateway identity.LoginGateway, ui ui.Ui, cookie security.Cookie) *Login {
-	return &Login{nodes: nodes, gateway: gateway, ui: ui, cookie: cookie}
+func NewLogin(nodes NodeReader, gateway identity.LoginGateway, ui ui.Ui, cookie security.Cookie, sessions *tokens.Manager) *Login {
+	return &Login{nodes: nodes, gateway: gateway, ui: ui, cookie: cookie, sessions: sessions, oauth: func(cfg *capture.Config) (googleAuth.Provider, error) {
+		return googleAuth.New(cfg.Google.ClientId, cfg.Google.ClientSecret, cfg.Google.CallBackUrl)
+	}}
 }
 
 func (t *Login) Login(w http.ResponseWriter, r *http.Request) {
@@ -52,6 +57,9 @@ func (t *Login) Login(w http.ResponseWriter, r *http.Request) {
 	}
 	username := input.Username
 	password := input.Password
+	if !allowCredentialAttempt(w, r, t.sessions, username) {
+		return
+	}
 
 	if err := t.verifyFraudDefense(r, input.RecaptchaToken); err != nil {
 		result, cancel := response.Get()
@@ -66,6 +74,7 @@ func (t *Login) Login(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	roles := []int{}
+	subject := t.sessions.RootSubject()
 	// check Email
 	if username != t.ui.Root.UserName {
 		if _, err := mail.ParseEmail(username); err != nil {
@@ -76,7 +85,15 @@ func (t *Login) Login(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if username != t.ui.Root.UserName || password != t.ui.Root.Password {
+	if username == t.ui.Root.UserName {
+		// The configured root identity must never be authenticated by a database account.
+		if username == "" || t.ui.Root.Password == "" || subtle.ConstantTimeCompare([]byte(password), []byte(t.ui.Root.Password)) != 1 {
+			result.Code = berror.AuthExpireCode
+			result.Msg = "Incorrect username or password"
+			_ = result.Json(w, http.StatusUnauthorized)
+			return
+		}
+	} else {
 		if t.gateway == nil {
 			result.Code = berror.InternalServerErrorCode
 			result.Msg = "mongo is not configured"
@@ -84,7 +101,15 @@ func (t *Login) Login(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var err error
-		roles, err = t.gateway.CheckUser(r.Context(), username, password)
+		account, checkErr := t.gateway.CheckUser(r.Context(), username, password)
+		err = checkErr
+		if err == nil && account == nil {
+			err = errors.New("invalid account")
+		}
+		if err == nil {
+			roles = account.Permissions
+			subject = tokens.Subject{UserName: username, AccountID: account.AccountID, Version: account.CredentialVersion, Source: tokens.SourceLocal}
+		}
 		if err != nil {
 			result.Code = berror.AuthExpireCode
 			result.Msg = "Incorrect username or password"
@@ -94,10 +119,12 @@ func (t *Login) Login(w http.ResponseWriter, r *http.Request) {
 	}
 	expiresAt := t.ui.ExpiresAt
 	if input.ExpiredDays > 0 && input.ExpiredDays <= 30 {
-		expiresAt = time.Duration(input.ExpiredDays) * 24 * time.Hour
+		if requested := time.Duration(input.ExpiredDays) * 24 * time.Hour; requested < expiresAt {
+			expiresAt = requested
+		}
 	}
 
-	token, expires, err := tokens.Issue(t.ui, username, expiresAt)
+	token, expires, err := t.sessions.Issue(r.Context(), subject, expiresAt)
 	if err != nil {
 		result.Code = berror.InternalServerErrorCode
 		result.Msg = err.Error()
@@ -113,6 +140,12 @@ func (t *Login) Login(w http.ResponseWriter, r *http.Request) {
 }
 
 func (t *Login) Logout(w http.ResponseWriter, r *http.Request) {
+	if token, err := middleware.AuthToken(r, t.cookie.Name); err == nil {
+		if err := t.sessions.Revoke(r.Context(), token); err != nil && !errors.Is(err, tokens.ErrSession) {
+			reply.APIError(w, http.StatusServiceUnavailable, berror.InternalServerErrorCode, "unable to revoke session")
+			return
+		}
+	}
 	middleware.ClearAuthCookie(w, r, t.cookie)
 	result, release := response.Get()
 	defer release()
@@ -131,7 +164,7 @@ func (t *Login) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	gAuth, err := googleAuth.New(config.Google.ClientId, config.Google.ClientSecret, config.Google.CallBackUrl)
+	gAuth, err := t.oauth(config)
 	if err != nil {
 		reply.ReturnHtml(w, err.Error())
 		return
@@ -160,9 +193,10 @@ func (t *Login) GoogleCallBack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	code := r.FormValue("code")
+	query := r.URL.Query()
+	code := query.Get("code")
 	stateCookie, cookieErr := r.Cookie("beanq_oauth_state")
-	if cookieErr != nil || stateCookie.Value == "" || r.FormValue("state") != stateCookie.Value {
+	if cookieErr != nil || stateCookie.Value == "" || query.Get("state") != stateCookie.Value {
 		res.Code = berror.AuthExpireCode
 		res.Msg = "invalid OAuth state"
 		_ = res.Json(w, http.StatusUnauthorized)
@@ -179,23 +213,17 @@ func (t *Login) GoogleCallBack(w http.ResponseWriter, r *http.Request) {
 
 	http.SetCookie(w, &http.Cookie{Name: "beanq_oauth_state", Path: GoogleOAuthCookiePath(config.Google.CallBackUrl), MaxAge: -1, HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode})
 
-	auth, err := googleAuth.New(config.Google.ClientId, config.Google.ClientSecret, config.Google.CallBackUrl)
+	auth, err := t.oauth(config)
 	if err != nil {
 		res.Code = berror.InternalServerErrorCode
 		res.Msg = err.Error()
 		_ = res.Json(w, http.StatusInternalServerError)
 		return
 	}
-	token, err := auth.Exchange(r.Context(), code)
+	oauthCtx, stopOAuth := context.WithTimeout(r.Context(), 10*time.Second)
+	defer stopOAuth()
+	token, err := auth.Exchange(oauthCtx, code)
 
-	if err != nil {
-		res.Code = berror.InternalServerErrorCode
-		res.Msg = err.Error()
-		_ = res.Json(w, http.StatusInternalServerError)
-		return
-	}
-
-	userInfo, err := auth.ResponseContext(r.Context(), token.AccessToken)
 	if err != nil {
 		res.Code = berror.InternalServerErrorCode
 		res.Msg = err.Error()
@@ -203,16 +231,30 @@ func (t *Login) GoogleCallBack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = t.gateway.CheckGoogleUser(r.Context(), userInfo.Email)
-
+	userInfo, err := auth.ResponseContext(oauthCtx, token.AccessToken)
 	if err != nil {
 		res.Code = berror.InternalServerErrorCode
+		res.Msg = err.Error()
+		_ = res.Json(w, http.StatusInternalServerError)
+		return
+	}
+	if !userInfo.VerifiedEmail || userInfo.Id == "" || userInfo.Email == t.ui.Root.UserName {
+		res.Code = berror.AuthExpireCode
 		res.Msg = "unable to verify Google account"
-		_ = res.Json(w, http.StatusInternalServerError)
+		_ = res.Json(w, http.StatusUnauthorized)
 		return
 	}
 
-	jwtToken, expires, err := tokens.Issue(t.ui, userInfo.Email, t.ui.ExpiresAt)
+	account, err := t.gateway.CheckGoogleUser(r.Context(), userInfo.Email, userInfo.Id)
+
+	if err != nil || account == nil {
+		res.Code = berror.AuthExpireCode
+		res.Msg = "unable to verify Google account"
+		_ = res.Json(w, http.StatusUnauthorized)
+		return
+	}
+
+	jwtToken, expires, err := t.sessions.Issue(r.Context(), tokens.Subject{UserName: userInfo.Email, AccountID: account.AccountID, Version: account.CredentialVersion, Source: tokens.SourceGoogle}, t.ui.ExpiresAt)
 	if err != nil {
 		res.Code = berror.InternalServerErrorCode
 		res.Msg = err.Error()

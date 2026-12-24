@@ -39,7 +39,11 @@ async function unlock() {
 }
 async function logout() {
   busy.value = true;
-  try { await request.post("auth/logout"); } catch (_) {}
+  try { await request.post("auth/logout"); } catch (_) {
+    error.value = "Unable to sign out. Please try again.";
+    busy.value = false;
+    return;
+  }
   Storage.Clear();
   IdleLock.Stop();
   window.location.replace(uiURL("#/login").href);

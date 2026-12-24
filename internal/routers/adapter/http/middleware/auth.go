@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/retail-ai-inc/beanq/v4/helper/berror"
-	"github.com/retail-ai-inc/beanq/v4/helper/bjwt"
 	"github.com/retail-ai-inc/beanq/v4/helper/bstatus"
 	"github.com/retail-ai-inc/beanq/v4/helper/response"
 	"github.com/retail-ai-inc/beanq/v4/helper/security"
@@ -20,11 +19,11 @@ import (
 
 const AuthCookieName = security.DefaultCookieName
 
-func AuthSSE(x AuthorizationStore, ui ui.Ui, name, cookieName string) Middleware {
-	return AuthSSEWithInterval(x, ui, name, cookieName, 30*time.Second)
+func AuthSSE(x AuthorizationStore, ui ui.Ui, name, cookieName string, backend tokens.Backend) Middleware {
+	return AuthSSEWithInterval(x, ui, name, cookieName, 30*time.Second, backend)
 }
 
-func AuthSSEWithInterval(x AuthorizationStore, ui ui.Ui, name, cookieName string, recheckInterval time.Duration) Middleware {
+func AuthSSEWithInterval(x AuthorizationStore, ui ui.Ui, name, cookieName string, recheckInterval time.Duration, backend tokens.Backend) Middleware {
 	return func(next HandleFunc) HandleFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			flusher, ok := w.(http.Flusher)
@@ -38,12 +37,16 @@ func AuthSSEWithInterval(x AuthorizationStore, ui ui.Ui, name, cookieName string
 			result, cancelr := response.Get()
 			defer cancelr()
 
-			token, err := authenticate(r, ui, cookieName)
+			token, err := authenticate(r, ui, cookieName, backend)
 			if err != nil {
-				writeSSEAuthError(w, flusher, result, name, berror.AuthExpireCode, err)
+				code := berror.AuthExpireCode
+				if errors.Is(err, tokens.ErrSessionStorage) {
+					code = berror.InternalServerErrorCode
+				}
+				writeSSEAuthError(w, flusher, result, name, code, err)
 				return
 			}
-			actor, err := authorizeRequest(r, x, ui, token.UserName)
+			actor, err := authorizeSession(r, x, ui, token)
 			if err != nil {
 				code := berror.AuthExpireCode
 				if accessErrorStatus(err) == http.StatusServiceUnavailable {
@@ -68,10 +71,10 @@ func AuthSSEWithInterval(x AuthorizationStore, ui ui.Ui, name, cookieName string
 			authRequest := r
 			ctx, stop := WatchSSEAuthorization(r.Context(), token.ExpiresAt.Time, recheckInterval, func(ctx context.Context) error {
 				request := authRequest.WithContext(ctx)
-				if _, err := authenticate(request, ui, cookieName); err != nil {
+				if _, err := authenticate(request, ui, cookieName, backend); err != nil {
 					return err
 				}
-				_, err := authorizeRequest(request, x, ui, token.UserName)
+				_, err := authorizeSession(request, x, ui, token)
 				return err
 			})
 			defer stop()
@@ -94,20 +97,25 @@ type contextKey struct{}
 
 var UserName = &contextKey{}
 
-func Auth(x AuthorizationStore, ui ui.Ui, cookieName string) Middleware {
+func Auth(x AuthorizationStore, ui ui.Ui, cookieName string, backend tokens.Backend) Middleware {
 	return func(next HandleFunc) HandleFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			result, cancelr := response.Get()
 			defer cancelr()
 
-			token, err := authenticate(r, ui, cookieName)
+			token, err := authenticate(r, ui, cookieName, backend)
 			if err != nil {
+				status := http.StatusUnauthorized
 				result.Code = berror.AuthExpireCode
+				if errors.Is(err, tokens.ErrSessionStorage) {
+					status = http.StatusServiceUnavailable
+					result.Code = berror.InternalServerErrorCode
+				}
 				result.Msg = err.Error()
-				_ = result.Json(w, http.StatusUnauthorized)
+				_ = result.Json(w, status)
 				return
 			}
-			actor, err := authorizeRequest(r, x, ui, token.UserName)
+			actor, err := authorizeSession(r, x, ui, token)
 			if err != nil {
 				result.Code = accessErrorCode(err)
 				result.Msg = err.Error()
@@ -128,12 +136,12 @@ func Auth(x AuthorizationStore, ui ui.Ui, cookieName string) Middleware {
 	}
 }
 
-func authenticate(r *http.Request, ui ui.Ui, cookieName string) (*bjwt.Claim, error) {
+func authenticate(r *http.Request, ui ui.Ui, cookieName string, backend tokens.Backend) (*tokens.Session, error) {
 	auth, err := AuthToken(r, cookieName)
 	if err != nil {
 		return nil, err
 	}
-	return tokens.Verify(auth, ui)
+	return tokens.NewManager(ui, backend).Authenticate(r.Context(), auth)
 }
 
 func AuthToken(r *http.Request, cookieName string) (string, error) {
@@ -226,4 +234,19 @@ func writeSSEAuthError(w http.ResponseWriter, flusher http.Flusher, result *resp
 	result.Msg = err.Error()
 	_ = result.EventMsg(w, name)
 	flusher.Flush()
+}
+
+func authorizeSession(r *http.Request, store AuthorizationStore, cfg ui.Ui, session *tokens.Session) (*Principal, error) {
+	actor, err := authorizeRequest(r, store, cfg, session.UserName)
+	if err != nil {
+		return nil, err
+	}
+	if actor.Root {
+		if session.Subject.Source != tokens.SourceRoot {
+			return nil, &authorizationError{http.StatusUnauthorized, "invalid root session"}
+		}
+	} else if actor.AccountID != session.Subject.AccountID || actor.CredentialVersion == "" || actor.CredentialVersion != session.Subject.Version {
+		return nil, &authorizationError{http.StatusUnauthorized, "account credentials have changed"}
+	}
+	return actor, nil
 }

@@ -251,6 +251,7 @@ func (t *BeanqConfig) ApplyDefaults() {
 	t.applyQueueDefaults()
 	t.applyMongoDefaults()
 	t.Security.ApplyDefaults()
+	t.UI.ApplyDefaults()
 }
 
 func (t *BeanqConfig) applyRedisDefaults() {
@@ -392,6 +393,11 @@ func (t *BeanqConfig) Validate() error {
 	if err := t.Security.Validate(); err != nil {
 		return berror.ErrInvalidConfig.WithMessage(err.Error())
 	}
+	if t.UI.On {
+		if err := t.UI.Validate(); err != nil {
+			return berror.ErrInvalidConfig.WithMessage(err.Error())
+		}
+	}
 	if t.requiresMongo() {
 		return t.validateMongo()
 	}
@@ -525,6 +531,14 @@ func LoadConfig(configPath string, configType string, configName string) (*Beanq
 		return nil, berror.ErrInvalidConfig.WithMessage("failed to read config file").WithCause(err)
 	}
 
+	for _, binding := range []struct{ configKey, envName string }{
+		{"ui.jwtKey", "BEANQ_UI_JWT_KEY"}, {"ui.root.username", "BEANQ_UI_ROOT_USERNAME"}, {"ui.root.password", "BEANQ_UI_ROOT_PASSWORD"}, {"ui.host", "BEANQ_UI_HOST"},
+		{"redis.password", "BEANQ_REDIS_PASSWORD"}, {"mongo.username", "BEANQ_MONGO_USERNAME"}, {"mongo.password", "BEANQ_MONGO_PASSWORD"},
+	} {
+		if err := vp.BindEnv(binding.configKey, binding.envName); err != nil {
+			return nil, err
+		}
+	}
 	var cfg BeanqConfig
 	if err := vp.Unmarshal(&cfg); err != nil {
 		return nil, berror.ErrInvalidConfig.WithMessage("failed to unmarshal config").WithCause(err)

@@ -103,19 +103,20 @@
                 Please input an account.
               </div>
             </div>
-            <div class="mb-3">
+            <div class="mb-3" v-if="userForm.type !== 'google'">
               <label for="passwordInput" class="form-label">Password</label>
               <input
                   name="passwordInput"
-                  type="text"
+                  type="password"
+                  autocomplete="new-password"
                   class="form-control"
                   id="passwordInput"
                   v-model="userForm.password"
-                  placeholder="The password length range is 5-36 chars"
+                  placeholder="Use a password of 12–72 bytes"
                   @input="checkValid"
               />
               <div class="invalid-feedback">
-                password must be 5-36 characters. must requirea symbol  must required atleast one uppercase letter.
+                Password must contain between 12 and 72 bytes.
               </div>
             </div>
             <div class="mb-3">
@@ -125,6 +126,11 @@
                 <option value="normal">Normal</option>
                 <option value="google">Google</option>
               </select>
+            </div>
+            <div class="mb-3" v-if="userForm.type === 'google'">
+              <label for="googleIdInput" class="form-label">Google account ID</label>
+              <input class="form-control" id="googleIdInput" v-model="userForm.googleId" />
+              <div class="form-text">Use the immutable Google account ID from your verified enrollment process. Email alone does not enable sign-in.</div>
             </div>
             <div class="mb-3">
               <label for="roleSelect" class="form-label">Role</label>
@@ -298,11 +304,11 @@ function checkValid(e){
       next.style.display = "none";
       return;
     }
-    const regex = /^(?=.*[A-Z])(?=.*[^A-Za-z0-9\s]).{5,36}$/;
-    if(!regex.test(datas.userForm.password)){
+    const bytes = new TextEncoder().encode(datas.userForm.password).length;
+    if(bytes < 12 || bytes > 72){
       next.style.display = "block";
       next.style.color = "#dc3545";
-      next.innerHTML = "password must be 5-36 characters. must require symbol . must required at least one uppercase letter.";
+      next.innerHTML = "Password must contain between 12 and 72 bytes.";
     }
   }
 }

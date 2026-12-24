@@ -23,6 +23,7 @@ type Ui struct {
 		UserName string `json:"username"`
 		Password string `json:"password"`
 	} `json:"root"`
+	Host      string        `json:"host" mapstructure:"host"`
 	On        bool          `json:"on"`
 	Issuer    string        `json:"issuer"`
 	Subject   string        `json:"subject"`

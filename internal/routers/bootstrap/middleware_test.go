@@ -15,6 +15,7 @@ import (
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/middleware"
 	workflowhttp "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/workflow"
+	tokens "github.com/retail-ai-inc/beanq/v4/internal/routers/infrastructure/auth"
 )
 
 type deadlineRecorder struct {
@@ -255,7 +256,7 @@ func TestConfiguredCookieLifecycle(t *testing.T) {
 func TestConfiguredSecurityHeaders(t *testing.T) {
 	cfg := security.HTTP{Header: security.Header{XSSProtection: "1; mode=block", ContentTypeNosniff: "nosniff", XFrameOptions: "DENY", HSTSMaxAge: new(0), ContentSecurityPolicy: "default-src 'none'", ReferrerPolicy: "no-referrer"}}
 	cfg.ApplyDefaults()
-	router := assemble(Dependencies{Assets: fstest.MapFS{"ui/index.html": &fstest.MapFile{Data: []byte("ok")}}, Modified: map[string]time.Time{"/index.html": time.Now()}, Security: cfg}, groups{}, nil)
+	router := assemble(Dependencies{Assets: fstest.MapFS{"ui/index.html": &fstest.MapFile{Data: []byte("ok")}}, Modified: map[string]time.Time{"/index.html": time.Now()}, Security: cfg}, groups{}, nil, tokens.NewMemoryBackend())
 	for _, path := range []string{"/", "/src/private.vue"} {
 		res := httptest.NewRecorder()
 		router.Mux.ServeHTTP(res, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "https://example.org"+path, nil))
