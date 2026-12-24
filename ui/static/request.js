@@ -100,13 +100,10 @@ function takeLoginRedirect(queryRedirect) {
 	return isSafeLoginRedirect(candidate) ? candidate.trim() : DEFAULT_AFTER_LOGIN;
 }
 
-let redirectingToLogin = false;
-
 function redirectToLogin() {
-	if (redirectingToLogin || isLoginHash(window.location.hash)) {
+	if (isLoginHash(window.location.hash)) {
 		return;
 	}
-	redirectingToLogin = true;
 	const redirect = rememberLoginRedirect(currentRoutePath());
 	Storage.Clear();
 	const loginHash = redirect
