@@ -67,7 +67,6 @@ func TestNormalQueueFivePublishersTenConsumers(t *testing.T) {
 	partitionCounts := make([]int, partitions)
 	var partitionMutex sync.Mutex
 	for publisherNumber := 0; publisherNumber < publisherCount; publisherNumber++ {
-		publisherNumber := publisherNumber
 		publisherWait.Go(func() {
 			publisher := newNormalWithPartitions(client, prefix, 2000, partitions, 1, time.Minute, nil)
 			for sequence := 0; sequence < messagesPerPublisher; sequence++ {

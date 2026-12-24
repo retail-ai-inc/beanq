@@ -52,7 +52,7 @@ func TestMissingIdentityGateways(t *testing.T) {
 	r := testRouter(t, fstest.MapFS{}, nil, "beanq", authTestConfig())
 	for _, path := range []string{"/api/v1/users", "/api/v1/roles", "/api/v1/tenants"} {
 		w := httptest.NewRecorder()
-		r.Mux.ServeHTTP(w, signedRequest(t, http.MethodGet, path, "root"))
+		r.Mux.ServeHTTP(w, signedRequest(t, r, http.MethodGet, path, "root"))
 		if w.Code != http.StatusServiceUnavailable {
 			t.Fatalf("%s status=%d", path, w.Code)
 		}

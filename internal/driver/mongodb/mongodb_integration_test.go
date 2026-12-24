@@ -22,7 +22,7 @@ import (
 func TestMongoV2MigrationIntegration(t *testing.T) {
 	uri := os.Getenv("BEANQ_TEST_MONGO_URI")
 	if uri == "" {
-		uri = "mongodb://root:root@127.0.0.1:27017/?authSource=admin"
+		t.Fatal("BEANQ_TEST_MONGO_URI is required; run make test-integration")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

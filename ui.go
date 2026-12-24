@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -44,6 +45,9 @@ func (c *Client) serveHTTP(ctx context.Context) error {
 		return berror.ErrInvalidConfig.WithMessage("ui requires an initialized client")
 	}
 
+	if err := c.config.UI.Validate(); err != nil {
+		return berror.ErrInvalidConfig.WithMessage(err.Error())
+	}
 	files, err := staticFileInfo(views)
 	if err != nil {
 		return err
@@ -57,6 +61,7 @@ func (c *Client) serveHTTP(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	addr = net.JoinHostPort(c.config.UI.Host, strings.TrimPrefix(addr, ":"))
 	collection, disconnect, err := c.workflowMongoCollection(ctx)
 	if err != nil {
 		return err

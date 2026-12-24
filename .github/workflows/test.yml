@@ -13,7 +13,7 @@ jobs:
   build:
     strategy:
       matrix:
-        go: [ '1.26.x']
+        go: [ '1.27.5']
         # MongoDB 8.0 currently refuses to start on Linux >= 6.19 (SERVER-121912).
         # Ubuntu 22.04 runners currently use Linux 6.8; 24.04 also exceeds this limit.
         os: [ ubuntu-22.04 ]
@@ -53,18 +53,6 @@ jobs:
           else
             echo "Coverage file is empty or not generated."
           fi
-
-      - name: Diagnose test dependencies
-        if: ${{ failure() && steps.tests.outcome == 'failure' }}
-        run: |
-          docker compose ps -a || true
-          docker compose logs --no-color --tail=200 redis mongo || true
-          for service in redis mongo; do
-            container_id=$(docker compose ps -a -q "$service")
-            if [ -n "$container_id" ]; then
-              docker inspect --format '{{json .State}}' "$container_id" || true
-            fi
-          done
 
       - name: Upload coverage report as artifact
         if: always()
@@ -154,7 +142,3 @@ jobs:
               repo: context.repo.repo,
               body: commentBody
             });
-
-      - name: Clean Docker Compose
-        if: always()
-        run: make clean-docker-compose

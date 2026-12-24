@@ -14,6 +14,7 @@ import (
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	identityhttp "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/identity"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/middleware"
+	tokens "github.com/retail-ai-inc/beanq/v4/internal/routers/infrastructure/auth"
 )
 
 func TestPasswordUnlockRootWithoutMongo(t *testing.T) {
@@ -37,12 +38,15 @@ func TestPasswordUnlockRootWithoutMongo(t *testing.T) {
 			if tc.expired {
 				expires = time.Now().Add(-time.Minute)
 			}
-			token, err := bjwt.MakeHsToken(bjwt.Claim{UserName: "root", RegisteredClaims: jwt.RegisteredClaims{
-				ExpiresAt: jwt.NewNumericDate(expires),
-			}}, []byte(config.JwtKey))
+			manager := tokens.NewManager(config, router.Sessions)
+			token, _, err := manager.Issue(context.Background(), manager.RootSubject(), time.Hour)
+			if tc.expired {
+				token, err = bjwt.MakeHsToken(bjwt.Claim{UserName: "root", RegisteredClaims: jwt.RegisteredClaims{ExpiresAt: jwt.NewNumericDate(expires)}}, []byte(config.JwtKey))
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
+
 			req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/v1/users/check-password", strings.NewReader(
 				`{"password":"`+tc.password+`"}`))
 			req.AddCookie(&http.Cookie{Name: middleware.AuthCookieName, Value: token})

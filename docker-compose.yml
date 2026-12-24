@@ -1,48 +1,35 @@
 services:
-  ## Redis service
   redis:
     image: redis:6.2
     platform: linux/amd64
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     container_name: redis-beanq
     restart: always
-    command: redis-server --requirepass secret
+    environment:
+      BEANQ_REDIS_PASSWORD: ${BEANQ_REDIS_PASSWORD:?Run go run ./examples/setup first}
+    command: ["sh", "-c", 'exec redis-server --requirepass "$$BEANQ_REDIS_PASSWORD"']
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "secret", "ping"]
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$BEANQ_REDIS_PASSWORD" redis-cli ping']
       retries: 3
       interval: 5s
       timeout: 5s
     networks:
       - beanq
-  ## Mongo service
   mongo:
     image: mongo:8.0
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     container_name: mongo-beanq
     restart: on-failure
-    command: [ --auth ]
+    command: ["--auth"]
     environment:
-      MONGO_DATA_DIR: /data/db
       MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: root
+      MONGO_INITDB_ROOT_PASSWORD: ${BEANQ_MONGO_ROOT_PASSWORD:?Run go run ./examples/setup first}
       MONGO_INITDB_DATABASE: beanq_logs
+      BEANQ_MONGO_PASSWORD: ${BEANQ_MONGO_PASSWORD:?Run go run ./examples/setup first}
     healthcheck:
-      test:
-        [
-          "CMD",
-          "mongosh",
-          "--quiet",
-          "--username",
-          "root",
-          "--password",
-          "root",
-          "--authenticationDatabase",
-          "admin",
-          "--eval",
-          "db.adminCommand({ ping: 1 })"
-        ]
+      test: ["CMD-SHELL", 'mongosh --quiet --username "$$MONGO_INITDB_ROOT_USERNAME" --password "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval "db.adminCommand({ ping: 1 })"']
       interval: 10s
       timeout: 10s
       start_period: 60s
@@ -55,6 +42,5 @@ services:
 networks:
   beanq:
     name: beanq-network
-
 volumes:
-  mongo_data:    
+  mongo_data:

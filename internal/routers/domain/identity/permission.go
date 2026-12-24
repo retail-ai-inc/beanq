@@ -59,10 +59,12 @@ func (p Permission) Valid() bool {
 }
 
 type Principal struct {
-	Username    string
-	RoleID      string
-	Root        bool
-	Permissions []int
+	AccountID         string
+	CredentialVersion string
+	Username          string
+	RoleID            string
+	Root              bool
+	Permissions       []int
 }
 
 func (p Principal) Allows(required Permission) bool {

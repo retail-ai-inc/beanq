@@ -36,7 +36,7 @@ type BeanqSuite struct {
 
 func (s *BeanqSuite) SetupSuite() {
 
-	cfg, err := NewConfig("./", "json", "env.testing")
+	cfg, err := integrationConfig(s.T())
 	s.Require().Nil(err, fmt.Sprintf("NewConfig error:%+v", err))
 	s.config = cfg
 	s.delayChannel = "delay-channel"
@@ -89,10 +89,10 @@ func (s *BeanqSuite) TestConsume() {
 }
 
 func (s *BeanqSuite) TearDownTest() {
-	//delay check
+	// delay check
 	s.Require().Equal(s.delayExpectMsg, "testing", "expectMsg is equal to payload")
 	s.Require().GreaterOrEqual(s.delayExpectExecuteTime, s.delayAddTime, "executeTime is greater than addTime")
-	//normal check
+	// normal check
 	s.Require().Equal(s.normalMsg, s.normalExpectMsg, "payload match")
 }
 

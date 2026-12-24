@@ -2,6 +2,7 @@ package bmongo
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log"
@@ -123,7 +124,11 @@ func createCollection(ctx context.Context) error {
 	if err := manager.Create(ctx, mgo.database, ManagerType); err != nil {
 		return err
 	}
-	if err := manager.CreateIndex(ctx, mgo.database, "account", 1); err != nil {
+	if err := mgo.EnsureAccountIndex(ctx); err != nil {
+		return err
+	}
+
+	if err := mgo.MigrateCredentials(ctx); err != nil {
 		return err
 	}
 
@@ -227,7 +232,9 @@ func NewMongo(host, port string,
 			mgo.tenantCollection = v
 		}
 		mgo.configCollection = "config"
-		if err := createCollection(ctx); err != nil {
+		migrationCtx, stopMigration := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer stopMigration()
+		if err := createCollection(migrationCtx); err != nil {
 			log.Fatal(err)
 		}
 	})
@@ -444,21 +451,41 @@ func (t *BMongo) DeleteOptLog(ctx context.Context, id string) (int64, error) {
 }
 
 type User struct {
-	CreateAt time.Time `bson:"createAt" json:"createAt"`
-	UpdateAt time.Time `bson:"updateAt" json:"updateAt"`
-	Account  string    `bson:"account" json:"account"`
-	Password string    `bson:"password" json:"password"`
-	Type     string    `bson:"type" json:"type"`
-	Detail   string    `bson:"detail" json:"detail"`
-	Active   int32     `bson:"active" json:"active"`
-	RoleId   string    `bson:"roleId" json:"roleId"`
-	Roles    []int     `bson:"roles" json:"roles"`
+	CreateAt          time.Time     `bson:"createAt" json:"createAt"`
+	UpdateAt          time.Time     `bson:"updateAt" json:"updateAt"`
+	Account           string        `bson:"account" json:"account"`
+	Password          string        `bson:"password" json:"-"`
+	PasswordHash      string        `bson:"passwordHash,omitempty" json:"-"`
+	CredentialVersion string        `bson:"credentialVersion" json:"-"`
+	GoogleID          string        `bson:"googleId,omitempty" json:"googleId,omitempty"`
+	ID                bson.ObjectID `bson:"_id,omitempty" json:"-"`
+	Type              string        `bson:"type" json:"type"`
+	Detail            string        `bson:"detail" json:"detail"`
+	Active            int32         `bson:"active" json:"active"`
+	RoleId            string        `bson:"roleId" json:"roleId"`
+	Roles             []int         `bson:"roles" json:"roles"`
 }
 
 func (t *BMongo) AddUser(ctx context.Context, user *User) error {
 
-	user.CreateAt = time.Now()
-	_, err := t.database.Collection(t.managerCollection).InsertOne(ctx, user)
+	if err := ValidateNewUser(user.Account, user.Password, user.Type); err != nil {
+		return err
+	}
+	var hash string
+	var err error
+	if user.Type != "google" {
+		hash, err = hashPassword(user.Password)
+		if err != nil {
+			return err
+		}
+	}
+	record := *user
+	record.Password, record.PasswordHash, record.CredentialVersion = "", hash, rand.Text()
+	if record.Type == "" {
+		record.Type = "normal"
+	}
+	record.CreateAt = time.Now()
+	_, err = t.database.Collection(t.managerCollection).InsertOne(ctx, &record)
 	return err
 }
 
@@ -493,7 +520,7 @@ func (t *BMongo) ActiveAccount(ctx context.Context, username string) (*User, err
 	var user User
 	err := t.database.Collection(t.managerCollection).FindOne(ctx,
 		bson.M{"account": username, "active": 1},
-		options.FindOne().SetProjection(bson.M{"account": 1, "active": 1, "roleId": 1}),
+		options.FindOne().SetProjection(bson.M{"account": 1, "active": 1, "roleId": 1, "credentialVersion": 1}),
 	).Decode(&user)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, ErrInactiveAccount
@@ -546,17 +573,16 @@ func isValidEmail(email string) bool {
 
 func (t *BMongo) CheckUser(ctx context.Context, account, password string) (*User, error) {
 
-	filter := bson.M{
-		"account":  account,
-		"password": password,
-		"active":   1,
+	if !isValidEmail(account) || password == "" || len(password) > 72 {
+		return nil, nil
 	}
+	filter := bson.M{"account": account, "active": 1, "type": "normal"}
 
 	var user User
 	userCollection := t.database.Collection(t.managerCollection)
 	result := userCollection.FindOne(ctx, filter)
 	if err := result.Err(); err != nil {
-		if errors.Is(err, mongo.ErrNilDocument) {
+		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, nil
 		}
 		return nil, err
@@ -565,6 +591,10 @@ func (t *BMongo) CheckUser(ctx context.Context, account, password string) (*User
 		return nil, err
 	}
 
+	if !passwordMatches(user.PasswordHash, password) {
+		return nil, nil
+	}
+	user.Password, user.PasswordHash = "", ""
 	objId, err := bson.ObjectIDFromHex(user.RoleId)
 	if err != nil {
 		return nil, err
@@ -572,7 +602,7 @@ func (t *BMongo) CheckUser(ctx context.Context, account, password string) (*User
 	roleCollection := t.database.Collection(t.roleCollection)
 	roleResult := roleCollection.FindOne(ctx, bson.M{"_id": objId}, options.FindOne().SetProjection(bson.D{{Key: "roles", Value: 1}, {Key: "name", Value: 1}}))
 	if err := roleResult.Err(); err != nil {
-		if !errors.Is(err, mongo.ErrNilDocument) {
+		if !errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, err
 		}
 	}
@@ -586,17 +616,21 @@ func (t *BMongo) CheckUser(ctx context.Context, account, password string) (*User
 	return &user, nil
 }
 
-func (t *BMongo) CheckGoogleUser(ctx context.Context, account string) (*User, error) {
+func (t *BMongo) CheckGoogleUser(ctx context.Context, account, providerID string) (*User, error) {
+	if !isValidEmail(account) || providerID == "" {
+		return nil, nil
+	}
 	filter := bson.M{
-		"account": account,
-		"type":    "google",
-		"active":  1,
+		"account":  account,
+		"type":     "google",
+		"googleId": providerID,
+		"active":   1,
 	}
 
 	var user User
 	result := t.database.Collection(t.managerCollection).FindOne(ctx, filter)
 	if err := result.Err(); err != nil {
-		if errors.Is(err, mongo.ErrNilDocument) {
+		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, nil
 		}
 		return nil, err
@@ -622,7 +656,17 @@ func (t *BMongo) EditUser(ctx context.Context, id string, data map[string]any) (
 
 	var values bson.D
 	if v, ok := stringPointerValue(data["password"]); ok && v != "" {
-		values = append(values, bson.E{Key: "password", Value: v})
+		if err := ValidatePassword(v); err != nil {
+			return 0, err
+		}
+		hash, err := hashPassword(v)
+		if err != nil {
+			return 0, err
+		}
+		values = append(values, bson.E{Key: "password", Value: ""}, bson.E{Key: "passwordHash", Value: hash})
+	}
+	if v, ok := stringPointerValue(data["googleId"]); ok {
+		values = append(values, bson.E{Key: "googleId", Value: v})
 	}
 	if v, ok := stringPointerValue(data["type"]); ok && v != "" {
 		values = append(values, bson.E{Key: "type", Value: v})
@@ -635,6 +679,22 @@ func (t *BMongo) EditUser(ctx context.Context, id string, data map[string]any) (
 	}
 	if v, ok := stringPointerValue(data["roleId"]); ok {
 		values = append(values, bson.E{Key: "roleId", Value: v})
+	}
+	for _, key := range []string{"password", "type", "active", "roleId", "googleId"} {
+		if value, ok := data[key]; ok && value != nil {
+			switch v := value.(type) {
+			case *string:
+				if v == nil || (*v == "" && key != "googleId" && key != "roleId") {
+					continue
+				}
+			case *int32:
+				if v == nil {
+					continue
+				}
+			}
+			values = append(values, bson.E{Key: "credentialVersion", Value: rand.Text()})
+			break
+		}
 	}
 	values = append(values, bson.E{Key: "updateAt", Value: time.Now()})
 
@@ -659,7 +719,7 @@ func (t *BMongo) UserLogs(ctx context.Context, filter bson.M, page, pageSize int
 	opts.SetSkip(skip)
 	opts.SetLimit(pageSize)
 	opts.SetSort(bson.D{{Key: "addTime", Value: 1}})
-	opts.SetProjection(bson.M{"password": 0})
+	opts.SetProjection(bson.M{"password": 0, "passwordHash": 0, "credentialVersion": 0})
 
 	cursor, err := t.database.Collection(t.managerCollection).Find(ctx, filter, opts)
 	if err != nil {

@@ -43,11 +43,11 @@ func (g UserGateway) List(ctx context.Context, account string, page, size int64)
 }
 
 func (g UserGateway) Add(ctx context.Context, u identity.CreateUser) error {
-	return g.db.AddUser(ctx, &bmongo.User{Account: u.Account, Password: u.Password, Type: u.Type, Active: u.Active, Detail: u.Detail, RoleId: u.RoleID})
+	return g.db.AddUser(ctx, &bmongo.User{GoogleID: u.GoogleID, Account: u.Account, Password: u.Password, Type: u.Type, Active: u.Active, Detail: u.Detail, RoleId: u.RoleID})
 }
 
 func (g UserGateway) Edit(ctx context.Context, id string, u identity.EditUser) (int64, error) {
-	return g.db.EditUser(ctx, id, map[string]any{"password": u.Password, "active": u.Active, "type": u.Type, "detail": u.Detail, "roleId": u.RoleID})
+	return g.db.EditUser(ctx, id, map[string]any{"googleId": u.GoogleID, "password": u.Password, "active": u.Active, "type": u.Type, "detail": u.Detail, "roleId": u.RoleID})
 }
 
 func (g UserGateway) Delete(ctx context.Context, id string) (int64, error) {

@@ -14,7 +14,7 @@ import (
 )
 
 func TestLockContest(t *testing.T) {
-	config, err := NewConfig("./", "json", "env.testing")
+	config, err := integrationConfig(t)
 	assert.NoError(t, err)
 	New(config)
 	muxClient := NewMuxClient(GetBrokerDriver[redis.UniversalClient]())

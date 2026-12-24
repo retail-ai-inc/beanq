@@ -15,6 +15,7 @@ import (
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/middleware"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/domain/identity"
+	tokens "github.com/retail-ai-inc/beanq/v4/internal/routers/infrastructure/auth"
 )
 
 func awaitSSECancellation(t *testing.T, ctx context.Context) {
@@ -88,8 +89,10 @@ func TestAuthSSEEndsHandlerAndEmitsAuthError(t *testing.T) {
 	config := ui.Ui{}
 	config.Root.UserName = "root"
 	config.JwtKey = "test-only-key"
-	expires := jwt.NewNumericDate(time.Now().Add(2 * time.Second))
-	token, err := bjwt.MakeHsToken(bjwt.Claim{UserName: "root", RegisteredClaims: jwt.RegisteredClaims{ExpiresAt: expires}}, []byte(config.JwtKey))
+	backend := tokens.NewMemoryBackend()
+	manager := tokens.NewManager(config, backend)
+	token, expiry, err := manager.Issue(context.Background(), manager.RootSubject(), 2*time.Second)
+	expires := jwt.NewNumericDate(expiry)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +100,7 @@ func TestAuthSSEEndsHandlerAndEmitsAuthError(t *testing.T) {
 	req.AddCookie(&http.Cookie{Name: "custom_session", Value: token})
 	req = req.WithContext(context.WithValue(req.Context(), middleware.PolicyKey{}, middleware.AccessPolicy{Mode: middleware.AccessPermission, Permission: identity.PermissionEventRead}))
 	recorder := httptest.NewRecorder()
-	middleware.AuthSSE(nil, config, "event_log", "custom_session")(func(w http.ResponseWriter, r *http.Request) {
+	middleware.AuthSSE(nil, config, "event_log", "custom_session", backend)(func(w http.ResponseWriter, r *http.Request) {
 		deadline, ok := r.Context().Deadline()
 		if !ok || !deadline.Equal(expires.Time) {
 			t.Error("missing JWT expiry deadline")
@@ -125,7 +128,7 @@ func TestAuthSSERejectsMissingExpiration(t *testing.T) {
 	req.Header.Set("Authorization", "Bearer "+token)
 	req = req.WithContext(context.WithValue(req.Context(), middleware.PolicyKey{}, middleware.AccessPolicy{Mode: middleware.AccessPermission, Permission: identity.PermissionEventRead}))
 	recorder := httptest.NewRecorder()
-	middleware.AuthSSE(nil, config, "event_log", middleware.AuthCookieName)(func(http.ResponseWriter, *http.Request) { t.Error("handler called without expiry") })(recorder, req)
+	middleware.AuthSSE(nil, config, "event_log", middleware.AuthCookieName, tokens.NewMemoryBackend())(func(http.ResponseWriter, *http.Request) { t.Error("handler called without expiry") })(recorder, req)
 	if !strings.Contains(recorder.Body.String(), "1004") {
 		t.Fatal(recorder.Body.String())
 	}

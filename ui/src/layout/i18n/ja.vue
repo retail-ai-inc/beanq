@@ -8,7 +8,7 @@
     "unlockScreen": "ロック解除",
     "lockIncorrectPassword": "パスワードが正しくありません。",
     "lockVerificationFailed": "パスワードを確認できません。再試行するか、再ログインしてください。",
-    "screenLockLoginHint": "ローカルパスワードのないGoogleアカウントは、ログアウトして再ログインしてください。",
+    "screenLockLoginHint": "Googleアカウントは、ログアウトして再ログインしてください。",
     "search": "検索",
     "logOut": "ログアウト",
     "close": "閉じる",

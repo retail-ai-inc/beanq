@@ -141,7 +141,10 @@ watch(() => uroute.path, (newVal, oldVal) => {
 
 async function jump(uri,flag){
   if(flag === "Logout"){
-	try { await request.post("auth/logout"); } catch (_) {}
+	try { await request.post("auth/logout"); } catch (_) {
+      window.alert("Unable to sign out. Please try again.");
+      return;
+    }
     Storage.Clear();
     urouter.replace("/login");
   }else{
