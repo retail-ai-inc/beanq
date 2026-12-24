@@ -1,27 +1,27 @@
 <template>
-  <section class="event-filters" aria-label="Filter log records">
+  <section class="event-filters" :aria-label="$t('ui.filterLogRecords')">
     <div class="filter-heading">
-      <h6>Filters</h6>
-      <span>Narrow down workflow records by status, channel or topic.</span>
+      <h6>{{ $t('ui.filters') }}</h6>
+      <span>{{ $t('ui.narrowDownWorkflowRecordsByStatusChannelOrTopic') }}</span>
     </div>
     <div class="filter-grid">
       <div class="filter-field">
-        <label for="formStatus">Status</label>
-        <select class="form-select" aria-label="Status" id="formStatus" name="formStatus" style="cursor: pointer" v-model="form.status">
-              <option selected value="">All status</option>
-              <option value="prepared">prepared</option>
-              <option value="succeed">succeed</option>
-              <option value="failed">failed</option>
-              <option value="aborting">aborting</option>
+        <label for="formStatus">{{ $t('ui.status') }}</label>
+        <select class="form-select" :aria-label="$t('ui.status')" id="formStatus" name="formStatus" style="cursor: pointer" v-model="form.status">
+              <option selected value="">{{ $t('ui.allStatus') }}</option>
+              <option value="prepared">{{ $t('ui.prepared') }}</option>
+              <option value="succeed">{{ $t('ui.succeed') }}</option>
+              <option value="failed">{{ $t('fail') }}</option>
+              <option value="aborting">{{ $t('ui.aborting') }}</option>
             </select>
       </div>
       <div class="filter-field">
-        <label for="formChannelName">Channel</label>
-        <input type="text" class="form-control" id="formChannelName" name="formChannelName"  v-model="form.channelName" placeholder="Channel Name">
+        <label for="formChannelName">{{ $t('channel') }}</label>
+        <input type="text" class="form-control" id="formChannelName" name="formChannelName"  v-model="form.channelName" :placeholder="$t('ui.channelName')">
       </div>
       <div class="filter-field">
-        <label for="formTopicName">Topic</label>
-        <input type="text" class="form-control" id="formTopicName" name="formTopicName"  v-model="form.topicName" placeholder="Topic name">
+        <label for="formTopicName">{{ $t('ui.topic') }}</label>
+        <input type="text" class="form-control" id="formTopicName" name="formTopicName"  v-model="form.topicName" :placeholder="$t('ui.topicName')">
       </div>
       <div class="filter-actions">
         <button type="submit" class="btn btn-primary" @click="search">{{$t('search')}}</button>

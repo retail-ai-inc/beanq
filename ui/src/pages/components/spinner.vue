@@ -1,7 +1,7 @@
 <template>
   <div class="text-center loading-indicator">
     <div class="spinner-border" role="status">
-      <span class="visually-hidden">Loading...</span>
+      <span class="visually-hidden">{{ $t('ui.loading') }}</span>
     </div>
   </div>
 </template>

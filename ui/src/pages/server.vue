@@ -1,6 +1,6 @@
 <template>
     <div>
-        <span class="example">{{ msg }}</span>
+        <span class="example">{{ $t('ui.server') }}</span>
     </div>
 </template>
   
@@ -12,7 +12,6 @@ export default {
     },
     data() {
         return {
-            msg: 'server!',
             color: 'blue',
         }
     }

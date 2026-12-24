@@ -1,6 +1,7 @@
 const Langs = [
     {label:"English",index:0, flag:"en"},
     {label:"日本語 (Japanese)",index:1, flag:"ja"},
+    {label:"简体中文 (Simplified Chinese)",index:2, flag:"zh"},
 ];
 
 const Nav = [

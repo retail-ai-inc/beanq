@@ -2,7 +2,7 @@
   <div class="container-fluid">
     <div class="row mb-4">
       <div class="col">
-        <h5 class="card-title">List of DB Keys</h5>
+        <h5 class="card-title">{{ $t('ui.listOfDBKeys') }}</h5>
       </div>
     </div>
     <Spinner v-if="loading"/>
@@ -12,8 +12,8 @@
         <thead>
         <tr>
           <th scope="col">#</th>
-          <th scope="col">Key</th>
-          <th scope="col">Action</th>
+          <th scope="col">{{ $t('ui.key') }}</th>
+          <th scope="col">{{ $t('ui.action') }}</th>
         </tr>
         </thead>
         <tbody>
@@ -28,7 +28,7 @@
       </table>
     </div>
 
-    <Action :label="deleteLabel" :id="showDeleteModal" :data-id="deleteId" :warning="$t('retryWarningHtml')" :info="$t('retryInfoHtml')" @action="deleteInfo">
+    <Action :label="deleteLabel" :id="showDeleteModal" :data-id="deleteId" :warning="$t('deleteRoleWarningHtml')" :info="$t('deleteRoleInfoHtml')" @action="deleteInfo">
       <template #title="{title}">
         {{$t("sureDelete")}}
       </template>

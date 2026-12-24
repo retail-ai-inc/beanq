@@ -3,10 +3,10 @@
     <div class="container-fluid event-content">
       <header class="event-page-header">
         <div>
-          <h5>Workflow Logs</h5>
-          <p>Inspect workflow activity, review execution details and trace errors.</p>
+          <h5>{{ $t('ui.workflowLogs') }}</h5>
+          <p>{{ $t('ui.inspectWorkflowActivityReviewExecutionDetailsAndTraceErrors') }}</p>
         </div>
-        <span class="page-context">Workflow / Execution</span>
+        <span class="page-context">{{ $t('ui.workflowExecution') }}</span>
       </header>
 
       <Search :form="form" @search="search"/>
@@ -14,18 +14,18 @@
       <div v-else>
         <NoMessage v-if="workflowlogs.length <= 0" class="log-empty-state"/>
         <div v-else>
-          <section class="event-results" aria-label="Workflow records records">
+          <section class="event-results" :aria-label="$t('ui.workflowRecordsSummary')">
           <div class="log-toolbar">
             <div class="results-heading">
-              <h6>Workflow records</h6>
-              <span>{{ workflowlogs.length }} on this page</span>
+              <h6>{{ $t('ui.workflowRecordsSummary') }}</h6>
+              <span>{{ $t('ui.valueOnThisPage', { value0: workflowlogs.length }) }}</span>
             </div>
             <Pagination :page="page" :total="total" :cursor="cursor" @changePage="changePage"/>
-            <select class="form-select form-select-sm page-size-select" aria-label="Records per page"  @change="changeItem">
-              <option :selected="pageSize===10" value="10">10 / page</option>
-              <option value="20"  :selected="pageSize === 20" >20 / page</option>
-              <option value="50" :selected="pageSize===50">50 / page</option>
-              <option value="100" :selected="pageSize===100">100 / page</option>
+            <select class="form-select form-select-sm page-size-select" :aria-label="$t('ui.recordsPerPage')"  @change="changeItem">
+              <option :selected="pageSize===10" value="10">{{ $t('ui.10Page') }}</option>
+              <option value="20"  :selected="pageSize === 20" >{{ $t('ui.20Page') }}</option>
+              <option value="50" :selected="pageSize===50">{{ $t('ui.50Page') }}</option>
+              <option value="100" :selected="pageSize===100">{{ $t('ui.100Page') }}</option>
             </select>
           </div>
           <div class="row">
@@ -36,17 +36,17 @@
                   <thead>
                   <tr>
                     <th scope="col">#</th>
-                    <th scope="col">GId</th>
-                    <th scope="col">Task Id</th>
-                    <th scope="col">Channel</th>
-                    <th scope="col">Topic</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Option</th>
-                    <th scope="col">Statement</th>
-                    <th scope="col">Error</th>
-                    <th scope="col">Created AT</th>
-                    <th scope="col">Updated AT</th>
-                    <th scope="col">Action</th>
+                    <th scope="col">{{ $t('ui.gid') }}</th>
+                    <th scope="col">{{ $t('ui.taskId') }}</th>
+                    <th scope="col">{{ $t('channel') }}</th>
+                    <th scope="col">{{ $t('ui.topic') }}</th>
+                    <th scope="col">{{ $t('ui.status') }}</th>
+                    <th scope="col">{{ $t('ui.option') }}</th>
+                    <th scope="col">{{ $t('ui.statement') }}</th>
+                    <th scope="col">{{ $t('ui.error') }}</th>
+                    <th scope="col">{{ $t('ui.createdAt') }}</th>
+                    <th scope="col">{{ $t('ui.updatedAt') }}</th>
+                    <th scope="col">{{ $t('ui.action') }}</th>
                   </tr>
                   </thead>
                   <tbody>
@@ -57,10 +57,10 @@
                     <td>{{item.Channel}}</td>
                     <td>{{item.Topic}}</td>
                     <td>
-                      <span class="status-badge workflow-status">{{item.Status}}</span>
+                      <span class="status-badge workflow-status">{{ $uiText(item.Status) }}</span>
                     </td>
                     <td>
-                      {{item.Option}}
+                      {{ $uiText(item.Option) }}
                     </td>
                     <td><div class="workflow-long-text">{{item.Statement}}</div></td>
                     <td><div class="workflow-long-text">{{item.Error}}</div></td>
@@ -77,11 +77,11 @@
           </div>
           <div class="log-toolbar log-toolbar-footer">
             <Pagination :page="page" :total="total" :cursor="cursor" @changePage="changePage"/>
-            <select class="form-select form-select-sm page-size-select" aria-label="Records per page"  @change="changeItem">
-              <option :selected="pageSize===10" value="10">10 / page</option>
-              <option value="20"  :selected="pageSize === 20" >20 / page</option>
-              <option value="50" :selected="pageSize===50">50 / page</option>
-              <option value="100" :selected="pageSize===100">100 / page</option>
+            <select class="form-select form-select-sm page-size-select" :aria-label="$t('ui.recordsPerPage')"  @change="changeItem">
+              <option :selected="pageSize===10" value="10">{{ $t('ui.10Page') }}</option>
+              <option value="20"  :selected="pageSize === 20" >{{ $t('ui.20Page') }}</option>
+              <option value="50" :selected="pageSize===50">{{ $t('ui.50Page') }}</option>
+              <option value="100" :selected="pageSize===100">{{ $t('ui.100Page') }}</option>
             </select>
           </div>
           </section>
@@ -89,8 +89,7 @@
       </div>
     </div>
     <Action :label="deleteLabel" :id="showDeleteModal" :data-id="deleteId" @action="deleteInfo">
-      <template #title="{title}">
-      </template>
+      <template #title>{{ $t('sureDelete') }}</template>
     </Action>
     <Btoast :id="id" ref="toastRef">
     </Btoast>
@@ -180,7 +179,7 @@ function deleteModal(item){
 async function deleteInfo(){
   deleteModal.value.hide();
   if(deleteId.value === ""){
-    toastRef.value.show("missing Id");
+    toastRef.value.show("errors.missingId");
     return;
   }
   try {
@@ -196,7 +195,7 @@ async function deleteInfo(){
       loginModal.value.error(err);
       return;
     }
-    toastRef.value.show(err.error);
+    toastRef.value.show(err);
   }
 
 }

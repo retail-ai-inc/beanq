@@ -2,21 +2,21 @@
   <div class="toast-container position-fixed top-0 end-0 p-3">
     <div :id="id" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
       <div class="progress" role="progressbar"
-           aria-label="progress 1px high"
+           :aria-label="$t('ui.progress1pxHigh')"
            aria-valuenow="25" aria-valuemin="0" aria-valuemax="100" style="height: 5px">
           <div class="progress-bar bg-success" :style="{'width': progress + '%'}"></div>
       </div>
       <div class="toast-header">
         <strong class="me-auto">
           <slot name="title">
-            Notice
+            {{ $t('ui.notice') }}
           </slot>
         </strong>
-        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="toast" :aria-label="$t('close')"></button>
       </div>
       <div class="toast-body">
         <slot name="body">
-          {{body}}
+          {{ $uiError(body) }}
         </slot>
       </div>
     </div>

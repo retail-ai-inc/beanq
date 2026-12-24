@@ -2,7 +2,7 @@
   <a class="btn btn-danger" href="javascript:;" @click="action"
      data-bs-toggle="tooltip"
      data-bs-placement="top"
-     :data-bs-title="title"
+     :data-bs-title="title || $t('unlockScreen')"
      ref="deleteRef">
   <div class="icon-button">
     <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" fill="currentColor" class="bi bi-unlock2-fill" viewBox="0 0 16 16">
@@ -18,13 +18,13 @@ const props = defineProps({
   item:{},
   title:{
     type:String,
-    default:"Delete"
+    default:""
   }
 })
 
 const [deleteRef] = [ref(null)];
 onMounted(()=>{
-  new bootstrap.Tooltip(deleteRef.value);
+  new bootstrap.Tooltip(deleteRef.value, {title: () => deleteRef.value.getAttribute("data-bs-title")});
 })
 
 const emits = defineEmits(['action']);

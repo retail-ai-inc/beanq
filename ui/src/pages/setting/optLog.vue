@@ -2,21 +2,21 @@
   <div class="opt-log">
     <header class="event-page-header">
       <div>
-        <h5>Operation Logs</h5>
-        <p>Review account activity, visited endpoints and operation details.</p>
+        <h5>{{ $t('ui.operationLogs') }}</h5>
+        <p>{{ $t('ui.reviewAccountActivityVisitedEndpointsAndOperationDetails') }}</p>
       </div>
-      <span class="page-context">Administration / Audit</span>
+      <span class="page-context">{{ $t('ui.administrationAudit') }}</span>
     </header>
 
     <Spinner v-if="loading" class="log-loading-state"/>
     <div v-else>
       <NoMessage v-if="list.length <= 0" class="log-empty-state"/>
       <div v-else>
-        <section class="event-results" aria-label="Operation records">
+        <section class="event-results" :aria-label="$t('ui.operationRecords')">
         <div class="log-toolbar">
           <div class="results-heading">
-            <h6>Operation records</h6>
-            <span>{{ list.length }} on this page</span>
+            <h6>{{ $t('ui.operationRecords') }}</h6>
+            <span>{{ $t('ui.valueOnThisPage', { value0: list.length }) }}</span>
           </div>
           <Pagination :page="page" :total="total" :cursor="cursor" @changePage="changePage"/>
         </div>
@@ -25,12 +25,12 @@
           <thead>
           <tr>
             <th scope="col" class="w-table-number">#</th>
-            <th scope="col" class="text-nowrap">Id</th>
-            <th scope="col" class="text-nowrap">Add Time</th>
-            <th scope="col" class="text-nowrap">Account</th>
-            <th scope="col" class="text-nowrap">Visit</th>
-            <th scope="col" class="text-nowrap">Data</th>
-            <th scope="col" class="text-center">Action</th>
+            <th scope="col" class="text-nowrap">{{ $t('ui.id') }}</th>
+            <th scope="col" class="text-nowrap">{{ $t('ui.addTime') }}</th>
+            <th scope="col" class="text-nowrap">{{ $t('ui.account') }}</th>
+            <th scope="col" class="text-nowrap">{{ $t('ui.visit') }}</th>
+            <th scope="col" class="text-nowrap">{{ $t('ui.data') }}</th>
+            <th scope="col" class="text-center">{{ $t('ui.action') }}</th>
           </tr>
           </thead>
           <tbody>
@@ -68,7 +68,7 @@
     <Btoast :id="id" ref="toastRef"/>
     <Action :label="deleteLabel" :id="showDeleteModal" :data-id="mid" @action="deleteLog">
       <template #title="{title}">
-        Are you sure to delete?
+        {{ $t('ui.areYouSureToDelete') }}
       </template>
     </Action>
     <LoginModal :id="loginId" ref="loginModal"/>
@@ -137,7 +137,7 @@ async function deleteLog(){
       loginModal.value.error(new Error(e));
       return
     }
-    toastRef.value.show(e.message);
+    toastRef.value.show(e);
   }
 }
 

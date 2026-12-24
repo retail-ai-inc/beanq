@@ -3,14 +3,14 @@
         <table class="table table-striped">
             <thead>
                 <tr>
-                    <th scope="col">Key</th>
-                    <th scope="col">TTL(s)</th>
-                    <th scope="col">AddTime</th>
-                  <th scope="col">RunTime</th>
-                  <th scope="col">Group</th>
-                  <th scope="col">Queue</th>
-                    <th scope="col">Payload</th>
-                    <th scope="col">Action</th>
+                    <th scope="col">{{ $t('ui.key') }}</th>
+                    <th scope="col">{{ $t('ui.ttlS') }}</th>
+                    <th scope="col">{{ $t('ui.addtime') }}</th>
+                  <th scope="col">{{ $t('ui.runtime') }}</th>
+                  <th scope="col">{{ $t('ui.group') }}</th>
+                  <th scope="col">{{ $t('ui.queue') }}</th>
+                    <th scope="col">{{ $t('ui.payload') }}</th>
+                    <th scope="col">{{ $t('ui.action') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -23,9 +23,9 @@
                   <td>{{item.queue}}</td>
                     <td>{{ item.payload }}</td>
                     <td>
-                        <button type="button" class="btn btn-danger btn-sm" style="font-size: .5rem;margin:0 .5rem">Delete</button>
-                        <button type="button" class="btn btn-success btn-sm" style="font-size: .5rem;margin:0 .5rem">Retry</button>
-                      <button type="button" class="btn btn-info btn-sm" style="font-size: .5rem;margin:0 .5rem">Archive</button>
+                        <button type="button" class="btn btn-danger btn-sm" style="font-size: .5rem;margin:0 .5rem">{{ $t('delete') }}</button>
+                        <button type="button" class="btn btn-success btn-sm" style="font-size: .5rem;margin:0 .5rem">{{ $t('retry') }}</button>
+                      <button type="button" class="btn btn-info btn-sm" style="font-size: .5rem;margin:0 .5rem">{{ $t('ui.archive') }}</button>
                     </td>
                 </tr>
             </tbody>

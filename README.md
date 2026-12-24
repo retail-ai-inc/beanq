@@ -832,6 +832,9 @@ Reference: [Redis Persistence](https://redis.io/docs/latest/operate/oss_and_stac
 # Fast unit tests, no Docker required
 make test-unit
 
+# UI translation coverage and component checks (Node.js 18 or newer)
+make test-ui
+
 # Full integration suite with disposable Redis/MongoDB containers and random ports
 make test-integration
 

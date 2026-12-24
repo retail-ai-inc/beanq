@@ -11,7 +11,7 @@
        data-bs-placement="top"
        data-bs-custom-class="custom-popover"
        ref="popoverRef"
-       style="font-size: 0.9rem;margin-left: .2rem">more</a>
+       style="font-size: 0.9rem;margin-left: .2rem">{{ $t('ui.more') }}</a>
   </div>
 </template>
 <script setup>
@@ -42,14 +42,14 @@ onMounted(()=>{
   popover = new bootstrap.Popover(popoverRef.value,{
     html:true,
     trigger:"focus",
-    title:"payload",
+    title:() => uiT("ui.payload"),
     content:payloadContent()
   });
 });
 
-watch(()=>props.payload, ()=>{
+watch(()=>[props.payload, uiLocale()], ()=>{
   popover?.setContent({
-    ".popover-header": "payload",
+    ".popover-header": uiT("ui.payload"),
     ".popover-body": payloadContent()
   });
 });

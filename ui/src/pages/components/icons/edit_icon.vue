@@ -2,7 +2,7 @@
   <a class="btn btn-primary" href="javascript:;" @click="action"
      data-bs-toggle="tooltip"
      data-bs-placement="top"
-     :data-bs-title="title"
+     :data-bs-title="title || $t('edit')"
      ref="editRef"
      >
     <div class="icon-button">
@@ -20,13 +20,13 @@ const props = defineProps({
   item:{},
   title:{
     type:String,
-    default:"Edit"
+    default:""
   }
 })
 
 const [editRef] = [ref("editRef")];
 onMounted(()=>{
-  new bootstrap.Tooltip(editRef.value);
+  new bootstrap.Tooltip(editRef.value, {title: () => editRef.value.getAttribute("data-bs-title")});
 })
 
 const emits = defineEmits(['action']);

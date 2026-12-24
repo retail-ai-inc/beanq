@@ -1,6 +1,6 @@
 <template>
   <div class="add-tenant container-fluid">
-  aaa
+  {{ $t('ui.addTenant') }}
   </div>
 </template>
 <script setup>

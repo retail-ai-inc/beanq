@@ -4,11 +4,11 @@
     <div class="container-fluid" style="padding: 1.5rem;border-radius: 0.25rem">
       <div class="row" v-for="(item,key) in detail" style="min-height: 2.5rem">
         <div class="col-1" style="font-weight: bold">
-          {{key}}
+          {{ $uiField(key) }}
         </div>
         <div class="col mark" style="white-space: pre-wrap;">
           <pre v-if="key === 'Payload'" class="payload-pre"><code class="payload-code">{{ formatPayload(item)}}</code></pre>
-          <pre v-else><code>{{item}}</code></pre>
+          <pre v-else><code>{{ ['Status', 'Mood Type', 'Log Type', 'status', 'moodType', 'logType'].includes(key) ? $uiText(item) : item }}</code></pre>
         </div>
       </div>
 

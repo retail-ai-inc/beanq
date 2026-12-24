@@ -5,7 +5,7 @@
         <path fill="#B197FC"
               d="M256 16C123.5 16 16 123.5 16 256S123.5 496 256 496 496 388.5 496 256 388.5 16 256 16zM121.7 429.1C70.1 389 36.7 326.3 36.7 256a218.5 218.5 0 0 1 9.6-64.1l102.9-17.9-.1 11-13.9 2s-.1 12.5-.1 19.5a12.8 12.8 0 0 0 4.9 10.3l9.5 7.4zm105.7-283.3 8.5-7.6s6.9-5.4-.1-9.3c-7.2-4-39.5-34.5-39.5-34.5-5.3-5.5-8.3-7.3-15.5 0 0 0-32.3 30.5-39.5 34.5-7.1 4-.1 9.3-.1 9.3l8.5 7.6 0 4.4L76 131c39.6-56.9 105.5-94.3 180-94.3A218.8 218.8 0 0 1 420.9 111.8l-193.5 37.7zm34.1 329.3-33.9-250.9 9.5-7.4a12.8 12.8 0 0 0 4.9-10.3c0-7-.1-19.5-.1-19.5l-13.9-2-.1-10.5 241.7 31.4A218.9 218.9 0 0 1 475.3 256C475.3 375.1 379.8 472.2 261.4 475.1z"/>
       </svg>
-      <span class="title" id="sidebar-title">BeanQ Monitor</span>
+      <span class="title" id="sidebar-title">{{ $t('ui.appTitle') }}</span>
     </router-link>
     <div class="sidebar">
       <nav class="mt-2">
@@ -59,7 +59,7 @@ const {nodes, activeNodeId} = toRefs(data);
   overflow-y: hidden;
   z-index: 1038;
   transition: margin-left .3s ease-in-out, width .3s ease-in-out;
-  width: 15vw;
+  width: var(--sidebar-width, 64px);
 }
 .elevation-4 {
   box-shadow: 0 14px 28px rgba(0, 0, 0, .25), 0 10px 10px rgba(0, 0, 0, .22) !important;
@@ -73,6 +73,10 @@ const {nodes, activeNodeId} = toRefs(data);
   flex-shrink: 0;
   margin-right: 0.5rem;
 }
+.brand-link .title {
+  display: var(--sidebar-title-display, none);
+}
+
 .brand-link {
   color: #B197FC;
   border-bottom: 1px solid #334155;

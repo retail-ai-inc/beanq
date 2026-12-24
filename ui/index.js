@@ -3,10 +3,7 @@
   const { loadModule, version } = window["vue3-sfc-loader"];
   const releaseVersion = window.BEANQ_VERSION || new Date().toISOString();
   const compiledCache = createCompiledCache(`beanq:sfc:${releaseVersion}:${Vue.version}:${version}:`);
-  const i18n = VueI18n.createI18n({
-    legacy:false,
-    locale:"ja",
-  });
+  const i18n = await createUII18n();
 
   const options = {
 
@@ -132,6 +129,10 @@
     template: `<mainLayout/>`
   });
   app.component("v-chart",VueECharts);
+  app.config.globalProperties.$uiText = uiText;
+  app.config.globalProperties.$uiField = uiField;
+  app.config.globalProperties.$uiError = uiError;
+  app.config.globalProperties.$uiLocale = uiLocale;
   app.component("vue-date-picker",VueDatePicker );
   app.use(router);
   app.use(i18n);

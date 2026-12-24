@@ -2,47 +2,39 @@
   <div class="tab-pane fade show active" >
     <div class="container">
       <div class="row g-3 align-items-center m-2">
-        <p class="lead fs-6">
-          If you use Google Workspace, you can integrate your Google account in BeanQ to access the BeanQ Dashboard. To generate a <strong>Client ID</strong> and <strong>Client Secret</strong> for Google Login (OAuth 2.0), you must use the <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a>. These credentials identify your application to Google's authentication servers.
-        </p>
+        <i18n-t keypath="labels.googleHelp" tag="p" class="lead fs-6" scope="global">
+          <template #clientId><strong>{{ $t('ui.clientId') }}</strong></template>
+          <template #clientSecret><strong>{{ $t('ui.clientSecret') }}</strong></template>
+          <template #console><a href="https://console.cloud.google.com/" target="_blank">{{ $t('ui.googleCloudConsole') }}</a></template>
+        </i18n-t>
         <div class="col-1 text-end">
-          <label for="clientId" class="col-form-label">ClientID:</label>
+          <label for="clientId" class="col-form-label">{{ $t('ui.clientIdLabel') }}</label>
         </div>
         <div class="col-6">
           <input type="text" id="clientId" class="form-control" v-model="google.clientId"
-                 aria-describedby="passwordHelpInline">
+                >
         </div>
       </div>
 
       <div class="row g-3 align-items-center m-2">
         <div class="col-1 text-end">
-          <label for="clientSecret" class="col-form-label">ClientSecret:</label>
+          <label for="clientSecret" class="col-form-label">{{ $t('ui.clientSecretLabel') }}</label>
         </div>
         <div class="col-6">
-          <input type="text" id="clientSecret" class="form-control" v-model="google.clientSecret" aria-describedby="passwordHelpInline">
-        </div>
-        <div class="col-3">
-            <span id="clientSecretHelpInline" class="form-text">
-
-            </span>
+          <input type="text" id="clientSecret" class="form-control" v-model="google.clientSecret">
         </div>
       </div>
 
       <div class="row g-3 align-items-center m-2">
         <div class="col-1 text-end">
-          <label for="callBackUrl" class="col-form-label">CallBackURL:</label>
+          <label for="callBackUrl" class="col-form-label">{{ $t('ui.callbackUrlLabel') }}</label>
         </div>
         <div class="col-6">
 
           <div class="input-group mb-3">
-            <input type="url" id="callBackUrl" disabled readonly class="form-control" v-model="google.callBackUrl" aria-label="Text input with dropdown button">
+            <input type="url" id="callBackUrl" disabled readonly class="form-control" v-model="google.callBackUrl" :aria-label="$t('ui.textInputWithDropdownButton')">
           </div>
 
-        </div>
-        <div class="col-3">
-              <span id="callBackUrlHelpInline" class="form-text">
-
-              </span>
         </div>
       </div>
     </div>

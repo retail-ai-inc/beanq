@@ -1,35 +1,35 @@
 <template>
-  <section class="event-filters" aria-label="Filter event logs">
+  <section class="event-filters" :aria-label="$t('ui.filterEventLogs')">
     <div class="filter-heading">
-      <h6>Filters</h6>
-      <span>Narrow down events by type, status, topic or message ID.</span>
+      <h6>{{ $t('ui.filters') }}</h6>
+      <span>{{ $t('ui.narrowDownEventsByTypeStatusTopicOrMessage') }}</span>
     </div>
     <div class="filter-grid">
       <div class="filter-field">
-        <label for="formMoodType">Mood Type</label>
-        <select class="form-select" aria-label="Mood type" id="formMoodType" name="formMoodType" style="cursor: pointer" v-model="form.moodType">
-                <option selected value="">Mood Type</option>
-                <option value="normal">normal</option>
-                <option value="delay">delay</option>
-                <option value="sequential">sequential</option>
+        <label for="formMoodType">{{ $t('ui.moodType') }}</label>
+        <select class="form-select" :aria-label="$t('ui.moodType')" id="formMoodType" name="formMoodType" style="cursor: pointer" v-model="form.moodType">
+                <option selected value="">{{ $t('ui.moodType') }}</option>
+                <option value="normal">{{ $t('ui.normal') }}</option>
+                <option value="delay">{{ $t('ui.delay') }}</option>
+                <option value="sequential">{{ $t('ui.sequential') }}</option>
               </select>
       </div>
       <div class="filter-field">
-        <label for="formStatus">Status</label>
-        <select class="form-select" aria-label="Status" id="formStatus" name="formStatus" style="cursor: pointer" v-model="form.status">
-                    <option selected value="">All status</option>
-                    <option value="published">Published</option>
-                    <option value="success">Success</option>
-                    <option value="failed">Failed</option>
+        <label for="formStatus">{{ $t('ui.status') }}</label>
+        <select class="form-select" :aria-label="$t('ui.status')" id="formStatus" name="formStatus" style="cursor: pointer" v-model="form.status">
+                    <option selected value="">{{ $t('ui.allStatus') }}</option>
+                    <option value="published">{{ $t('ui.published') }}</option>
+                    <option value="success">{{ $t('success') }}</option>
+                    <option value="failed">{{ $t('fail') }}</option>
                   </select>
       </div>
       <div class="filter-field">
-        <label for="formTopicName">Topic</label>
-        <input type="text" class="form-control" id="formTopicName" name="formTopicName"  v-model="form.topicName" placeholder="Topic name">
+        <label for="formTopicName">{{ $t('ui.topic') }}</label>
+        <input type="text" class="form-control" id="formTopicName" name="formTopicName"  v-model="form.topicName" :placeholder="$t('ui.topicName')">
       </div>
       <div class="filter-field">
-        <label for="formId">Message ID</label>
-        <input type="text" class="form-control" id="formId" name="formId"  v-model="form.id" placeholder="Search by MessageId">
+        <label for="formId">{{ $t('ui.messageID') }}</label>
+        <input type="text" class="form-control" id="formId" name="formId"  v-model="form.id" :placeholder="$t('ui.searchByMessageId')">
       </div>
       <div class="filter-actions">
         <button type="submit" class="btn btn-primary" @click="search">{{$t('search')}}</button>

@@ -3,43 +3,28 @@
     <div class="container">
       <div class="row g-3 align-items-center m-2">
         <div class="col-1 text-end">
-          <label for="clientId" class="col-form-label">Key:</label>
+          <label for="sendgrid-api-key" class="col-form-label">{{ $t('ui.key376') }}</label>
         </div>
         <div class="col-6">
-          <input type="text" id="key" class="form-control" v-model="grid.key" aria-describedby="passwordHelpInline" required>
-        </div>
-        <div class="col-3">
-                    <span id="clientIdHelpInline" class="form-text">
-
-                    </span>
+          <input type="text" id="sendgrid-api-key" class="form-control" v-model="grid.key" required>
         </div>
       </div>
 
       <div class="row g-3 align-items-center m-2">
         <div class="col-1 text-end">
-          <label for="clientSecret" class="col-form-label">FromName:</label>
+          <label for="sendgrid-sender-name" class="col-form-label">{{ $t('ui.fromname') }}</label>
         </div>
         <div class="col-6">
-          <input type="text" id="fromName" class="form-control" v-model="grid.fromName" aria-describedby="passwordHelpInline" required>
-        </div>
-        <div class="col-3">
-                    <span id="clientSecretHelpInline" class="form-text">
-
-                    </span>
+          <input type="text" id="sendgrid-sender-name" class="form-control" v-model="grid.fromName" required>
         </div>
       </div>
 
       <div class="row g-3 align-items-center m-2">
         <div class="col-1 text-end">
-          <label for="callBackUrl" class="col-form-label">FromAddress:</label>
+          <label for="sendgrid-sender-address" class="col-form-label">{{ $t('ui.fromaddress') }}</label>
         </div>
         <div class="col-6">
-          <input type="text" id="fromAddress" class="form-control" v-model="grid.fromAddress" aria-describedby="passwordHelpInline" required>
-        </div>
-        <div class="col-3">
-                    <span id="callBackUrlHelpInline" class="form-text">
-
-                    </span>
+          <input type="text" id="sendgrid-sender-address" class="form-control" v-model="grid.fromAddress" required>
         </div>
       </div>
 

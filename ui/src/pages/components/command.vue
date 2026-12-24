@@ -1,17 +1,17 @@
 <template>
   <div class="card">
     <div class="card-header bg-secondary text-white">
-      Command
+      {{ $t('command') }}
     </div>
     <div class="card-body" style="padding: 0">
       <div class="table-responsive">
         <table class="table table-striped table-hover" style="table-layout: fixed">
           <thead>
           <tr>
-            <th scope="col" class="col-3 text-start pl-10">Command</th>
-            <th scope="col" class="col-2 text-end">Calls</th>
-            <th scope="col" class="col-4 text-end">Total(ms)</th>
-            <th scope="col" class="col-3 text-end pr-10">Per Call(ms)</th>
+            <th scope="col" class="col-3 text-start pl-10">{{ $t('command') }}</th>
+            <th scope="col" class="col-2 text-end">{{ $t('ui.calls') }}</th>
+            <th scope="col" class="col-4 text-end">{{ $t('ui.totalMs') }}</th>
+            <th scope="col" class="col-3 text-end pr-10">{{ $t('ui.perCallMs') }}</th>
           </tr>
           </thead>
           <tbody>

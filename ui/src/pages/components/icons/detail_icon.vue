@@ -2,7 +2,7 @@
   <a class="btn btn-success" href="javascript:;" @click="action"
      data-bs-toggle="tooltip"
      data-bs-placement="top"
-     :data-bs-title="title"
+     :data-bs-title="title || $t('labels.view')"
      ref="detailRef">
     <div class="icon-button">
       <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" fill="currentColor" class="bi bi-eye-fill" viewBox="0 0 16 16">
@@ -19,13 +19,13 @@ const props = defineProps({
   item:{},
   title:{
     type:String,
-    default:"View"
+    default:""
   }
 })
 
 const [detailRef] = [ref(null)];
 onMounted(()=>{
-  new bootstrap.Tooltip(detailRef.value);
+  new bootstrap.Tooltip(detailRef.value, {title: () => detailRef.value.getAttribute("data-bs-title")});
 })
 
 const emits = defineEmits(['action']);

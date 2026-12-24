@@ -4,13 +4,16 @@ export BEANQ_UI_JWT_KEY BEANQ_UI_ROOT_USERNAME BEANQ_UI_ROOT_PASSWORD BEANQ_UI_H
 GOPATH=$(shell go env GOPATH)
 COMPOSE_WAIT_TIMEOUT ?= 240
 
-.PHONY: test test-unit test-integration
+.PHONY: test test-unit test-integration test-ui
 
 test: test-integration
 
 test-unit:
 	@echo "start unit tests"
 	go test -race -coverprofile=coverage.unit.txt ./...
+
+test-ui:
+	node --test tests/ui-i18n.test.cjs
 
 test-integration:
 	@echo "start isolated integration tests"

@@ -1,58 +1,58 @@
 <template>
   <div class="card">
     <div class="card-header bg-secondary text-white">
-      Memory
+      {{ $t('ui.memory') }}
     </div>
     <div class="mb-3 row text-start p-015">
-      <label class="col-sm-7 col-form-label">Total System Memory</label>
+      <label class="col-sm-7 col-form-label">{{ $t('ui.totalSystemMemory') }}</label>
       <div class="col-sm-5">
         {{ memory.total_system_memory_human }}
       </div>
     </div>
     <div class="mb-3 row text-start p-015">
-      <label class="col-sm-7 col-form-label">Used Memory Rss</label>
+      <label class="col-sm-7 col-form-label">{{ $t('ui.usedMemoryRss') }}</label>
       <div class="col-sm-5">
         {{ memory.used_memory_rss_human }}
       </div>
     </div>
     <div class="mb-3 row text-start p-015">
-      <label class="col-sm-7 col-form-label">Used Memory Peak</label>
+      <label class="col-sm-7 col-form-label">{{ $t('ui.usedMemoryPeak') }}</label>
       <div class="col-sm-5">
         {{ memory.used_memory_peak_human }}
       </div>
     </div>
     <div class="mb-3 row text-start p-015">
-      <label class="col-sm-7 col-form-label">Used Memory</label>
+      <label class="col-sm-7 col-form-label">{{ $t('ui.usedMemory273') }}</label>
       <div class="col-sm-5">
         {{ memory.used_memory_human }}
       </div>
     </div>
     <div class="mb-3 row text-start p-015">
-      <label class="col-sm-7 col-form-label">Used Memory Lua</label>
+      <label class="col-sm-7 col-form-label">{{ $t('ui.usedMemoryLua') }}</label>
       <div class="col-sm-5">
         {{ memory.used_memory_lua_human }}
       </div>
     </div>
     <div class="mb-3 row text-start p-015">
-      <label class="col-sm-7 col-form-label">Maxmemory</label>
+      <label class="col-sm-7 col-form-label">{{ $t('ui.maxmemory') }}</label>
       <div class="col-sm-5">
         {{ memory.maxmemory_human }}
       </div>
     </div>
     <div class="mb-3 row text-start p-015">
-      <label class="col-sm-7 col-form-label">Maxmemory Policy</label>
+      <label class="col-sm-7 col-form-label">{{ $t('ui.maxmemoryPolicy') }}</label>
       <div class="col-sm-5">
         {{ memory.maxmemory_policy }}
       </div>
     </div>
     <div class="mb-3 row text-start p-015">
-      <label class="col-sm-7 col-form-label">Memory Rragmentation Ratio</label>
+      <label class="col-sm-7 col-form-label">{{ $t('ui.memoryRragmentationRatio') }}</label>
       <div class="col-sm-5">
         {{ memory.mem_fragmentation_ratio }}
       </div>
     </div>
     <div class="mb-3 row text-start p-015">
-      <label class="col-sm-7 col-form-label">Memory Allocator</label>
+      <label class="col-sm-7 col-form-label">{{ $t('ui.memoryAllocator') }}</label>
       <div class="col-sm-5">
         {{ memory.mem_allocator }}
       </div>

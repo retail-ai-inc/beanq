@@ -4,15 +4,15 @@
       <div class="row g-3 align-items-center m-2 rule-step">
         <div class="col">
           <div style="padding: .3rem 0">
-            <span class="cond-pre">WHEN:</span>
-            <span style="font-size: .95rem"> an event is captured by Beanq and all of the following happens</span>
+            <span class="cond-pre">{{ $t('ui.when') }}</span>
+            <span style="font-size: .95rem"> {{ $t('ui.anEventIsCapturedByBeanqAndAllOf') }}</span>
           </div>
 
           <div class="d-flex justify-content-between align-items-center m-1 p-2 rounded-2 rule-entry"
                v-for="(item,index) in rules.when"
                :key="index"
           >
-            <div>{{item.text}}</div>
+            <div>{{ $uiText(item.text || item.key) }}</div>
             <div>
               <Delete_icon @click="deleteTrigger(item)" style="cursor: pointer"/>
             </div>
@@ -24,12 +24,12 @@
                aria-expanded="false"
                style="width: 100%;"
             >
-              Add New Trigger
+              {{ $t('ui.addNewTrigger') }}
             </a>
 
             <ul class="dropdown-menu" style="width: 100%">
               <li v-for="(item,index) in triggers" :key="index" @click="addTrigger(item)">
-                <a class="dropdown-item" href="javascript:;">{{item.value}}</a>
+                <a class="dropdown-item" href="javascript:;">{{ $uiText(item.value) }}</a>
               </li>
             </ul>
           </div>
@@ -38,8 +38,8 @@
       <div class="row g-3 align-items-center m-2 rule-step">
         <div class="col">
           <div style="padding: .3rem 0">
-            <span class="cond-pre">IF:</span>
-            <span style="font-size: .95rem">these filters match</span>
+            <span class="cond-pre">{{ $t('ui.if') }}</span>
+            <span style="font-size: .95rem">{{ $t('ui.theseFiltersMatch') }}</span>
           </div>
           <div class="d-flex justify-content-between  align-items-center m-1 p-2 rounded-2 rule-entry"
                v-for="(item,index) in rules.if" :key="index"
@@ -60,12 +60,12 @@
                  aria-expanded="false"
                  style="width: 100%;"
               >
-                Add New Filter
+                {{ $t('ui.addNewFilter') }}
               </a>
 
               <ul class="dropdown-menu" style="width: 100%">
                 <li v-for="(item,index) in filters" :key="index" @click="addFilter(item)">
-                  <a class="dropdown-item" href="javascript:;">{{item.value}}</a>
+                  <a class="dropdown-item" href="javascript:;">{{ $uiText(item.value) }}</a>
                 </li>
               </ul>
             </div>
@@ -77,7 +77,7 @@
                  aria-expanded="false"
                  style="width: 100%;"
               >
-                Choose Topic
+                {{ $t('ui.chooseTopic') }}
               </a>
 
               <ul class="dropdown-menu" style="width: 100%">
@@ -93,8 +93,8 @@
       <div class="row g-3 align-items-center m-2 rule-step">
         <div class="col">
           <div style="padding: .3rem 0">
-            <span class="cond-pre">THEN:</span>
-            <span style="font-size: .95rem">perform these actions</span>
+            <span class="cond-pre">{{ $t('ui.then') }}</span>
+            <span style="font-size: .95rem">{{ $t('ui.performTheseActions') }}</span>
           </div>
           <div class="d-flex justify-content-between align-items-center m-1 p-2 rounded-2 rule-entry"
                v-for="(item,index) in rules.then" :key="index"
@@ -102,31 +102,33 @@
             <div class="container">
 
               <div class="row" v-if="item.key==='email'">
-                <label for="emailInput" class="col-2 col-form-label text-end">{{item.key}} address:</label>
+                <label :for="`rule-email-${index}`" class="col-2 col-form-label text-end">{{ $t('ui.valueAddress') }}</label>
                 <div class="col-8">
-                  <input type="text" class="form-control" id="emailInput" v-model="item.value" placeholder="please input an email"/>
+                  <input type="text" class="form-control" :id="`rule-email-${index}`" v-model="item.value" :placeholder="$t('ui.pleaseInputAnEmail')"/>
                 </div>
               </div>
-              <div class="row" v-if="item.key==='slack'">
-                <div class="d-flex notification-fields">
-                  <span class="d-flex align-items-center" style="white-space: nowrap">Send a notification to the</span>
-                  <span  class="d-flex align-items-center">
-                    <select id="disabledSelect" class="form-select" v-model="item.parameters.workSpace">
-                      <option :selected="item.parameters.workSpace === 'Retail AI Inc'">Retail AI Inc</option>
+              <div v-if="item.key==='slack'">
+                <p class="text-body-secondary">{{ $t('labels.slackNotificationHelp') }}</p>
+                <div class="slack-notification-fields">
+                  <div class="slack-notification-field">
+                    <label class="form-label" :for="`slack-workspace-${index}`">{{ $t('labels.workspace') }}</label>
+                    <select :id="`slack-workspace-${index}`" class="form-select" v-model="item.parameters.workSpace">
+                      <option value="Retail AI Inc">Retail AI Inc</option>
                     </select>
-                  </span>
-                  <span  class="d-flex align-items-center" style="white-space: nowrap">Slack workspace to</span>
-                  <span  class="d-flex align-items-center"><input type="text" v-model="item.parameters.channel" class="form-control"/></span>
-                  <span  class="d-flex align-items-center" style="white-space: nowrap">and show tags</span>
-                  <span  class="d-flex align-items-center"><input type="text" v-model="item.parameters.tags" class="form-control"/></span>
-                  <span  class="d-flex align-items-center" style="white-space: nowrap">and notes</span>
-                  <span  class="d-flex align-items-center"><input type="text" v-model="item.parameters.notes"  class="form-control"/></span>
-                  <span  class="d-flex align-items-center" style="white-space: nowrap">in notification</span>
+                  </div>
+                  <div class="slack-notification-field">
+                    <label class="form-label" :for="`slack-channel-${index}`">{{ $t('labels.slackChannel') }}</label>
+                    <input :id="`slack-channel-${index}`" type="text" v-model="item.parameters.channel" class="form-control" />
+                  </div>
+                  <div class="slack-notification-field">
+                    <label class="form-label" :for="`slack-tags-${index}`">{{ $t('labels.tags') }}</label>
+                    <input :id="`slack-tags-${index}`" type="text" v-model="item.parameters.tags" class="form-control" />
+                  </div>
+                  <div class="slack-notification-field">
+                    <label class="form-label" :for="`slack-notes-${index}`">{{ $t('labels.notes') }}</label>
+                    <input :id="`slack-notes-${index}`" type="text" v-model="item.parameters.notes" class="form-control" />
+                  </div>
                 </div>
-<!--                <label for="slackInput" class="col-2 col-form-label text-end">{{item.key}} webhook:</label>-->
-<!--                <div class="col-8">-->
-<!--                  <input type="text" class="form-control" id="slackInput" v-model="item.value" placeholder="please input a slack webhook"/>-->
-<!--                </div>-->
               </div>
 
             </div>
@@ -142,12 +144,12 @@
                aria-expanded="false"
                style="width: 100%;"
             >
-              Add Action
+              {{ $t('ui.addAction') }}
             </a>
 
             <ul class="dropdown-menu" style="width: 100%">
               <li v-for="(item,index) in actions" :key="index" @click="addAction(item)">
-                <a class="dropdown-item" href="javascript:;">{{item.value}}</a>
+                <a class="dropdown-item" href="javascript:;">{{ $uiText(item.value) }}</a>
               </li>
             </ul>
           </div>
@@ -155,7 +157,7 @@
 
         </div>
       </div>
-      <button v-if="canTestNotify()" type="button" class="btn btn-success m-3" @click="onTestNotify" style="margin-top: 2rem;">Send Test Notification</button>
+      <button v-if="canTestNotify()" type="button" class="btn btn-success m-3" @click="onTestNotify" style="margin-top: 2rem;">{{ $t('ui.sendTestNotification') }}</button>
     </div>
     <Btoast :id="toastId" ref="toastRef"></Btoast>
   </div>
@@ -292,6 +294,19 @@ const deleteAction = (item) => {
 
 </script>
 <style scoped>
+.slack-notification-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.slack-notification-field {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .slack-notification-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .cond-pre{
   font-weight: bold;
   color:#fff;

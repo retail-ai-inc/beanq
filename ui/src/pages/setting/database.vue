@@ -2,27 +2,27 @@
   <div class="database container-fluid">
     <header class="database-page-header">
       <div>
-        <h5>Database</h5>
-        <p>Inspect collection documents, storage usage and index details.</p>
+        <h5>{{ $t('database') }}</h5>
+        <p>{{ $t('ui.inspectCollectionDocumentsStorageUsageAndIndexDetails') }}</p>
       </div>
-      <span class="page-context">Infrastructure / MongoDB</span>
+      <span class="page-context">{{ $t('ui.infrastructureMongoDB') }}</span>
     </header>
-    <section class="database-panel" aria-label="Database collections">
+    <section class="database-panel" :aria-label="$t('ui.databaseCollections')">
       <div class="panel-heading">
-        <h6>Collections</h6>
-        <span>{{ list.length }} loaded</span>
+        <h6>{{ $t('ui.collections') }}</h6>
+        <span>{{ $t('ui.valueLoaded', { value0: list.length }) }}</span>
       </div>
       <div class="table-responsive">
     <table class="table table-hover align-middle mb-0 collection-table">
       <thead>
       <tr>
         <th scope="col">#</th>
-        <th scope="col">Collection name</th>
-        <th scope="col" class="numeric-column">Documents</th>
-        <th scope="col" class="numeric-column">Storage size</th>
-        <th scope="col" class="numeric-column">Indexes</th>
-        <th scope="col" class="numeric-column">Index size</th>
-        <th scope="col" class="text-center">Shard</th>
+        <th scope="col">{{ $t('ui.collectionName') }}</th>
+        <th scope="col" class="numeric-column">{{ $t('ui.documents') }}</th>
+        <th scope="col" class="numeric-column">{{ $t('ui.storageSize') }}</th>
+        <th scope="col" class="numeric-column">{{ $t('ui.indexes') }}</th>
+        <th scope="col" class="numeric-column">{{ $t('ui.indexSize') }}</th>
+        <th scope="col" class="text-center">{{ $t('ui.shard') }}</th>
       </tr>
       </thead>
       <tbody>
@@ -46,12 +46,12 @@
           <tr class="index-detail-row">
             <td colspan="7">
               <div class="index-detail-panel">
-                <div class="index-detail-title">Index details</div>
+                <div class="index-detail-title">{{ $t('ui.indexDetails') }}</div>
                 <table class="table index-table">
                   <thead class="table-light">
                     <tr>
-                      <td style="font-weight: bold">Key</td>
-                      <td style="font-weight: bold">Size</td>
+                      <td style="font-weight: bold">{{ $t('ui.key') }}</td>
+                      <td style="font-weight: bold">{{ $t('ui.size') }}</td>
                     </tr>
                   </thead>
                   <tbody>

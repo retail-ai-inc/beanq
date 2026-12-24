@@ -3,31 +3,31 @@
     <!-- Header -->
     <div class="row justify-content-between align-items-center mb-2">
       <div class="col-auto">
-        <h5 class="mb-0 text-muted">Queue Overview</h5>
+        <h5 class="mb-0 text-muted">{{ $t('ui.queueOverview') }}</h5>
       </div>
       <div class="col-auto d-flex align-items-center gap-2">
         <span class="badge rounded-pill text-bg-success status-badge" v-if="connOk">
-          <span class="status-dot"></span> Live
+          <span class="status-dot"></span> {{ $t('ui.live') }}
         </span>
         <span class="badge rounded-pill text-bg-secondary status-badge" v-else>
-          <span class="status-dot bg-secondary"></span> Connecting…
+          <span class="status-dot bg-secondary"></span> {{ $t('ui.connecting') }}
         </span>
-        <span class="text-muted small" v-if="lastUpdate">{{ lastUpdate }}</span>
+        <span class="text-muted small" v-if="lastUpdate">{{ $t('labels.updatedAt', {time: new Date(lastUpdate).toLocaleTimeString($uiLocale())}) }}</span>
         <select
           class="form-select form-select-sm"
           style="width: auto; min-width: 7rem"
-          aria-label="Duration"
+          :aria-label="$t('ui.duration')"
           v-model="execTime"
         >
-          <option value="5m">5 minute</option>
-          <option value="10m">10 minute</option>
-          <option value="30m">30 minute</option>
-          <option value="6h">6 hour</option>
-          <option value="12h">12 hour</option>
-          <option value="24h">24 hour</option>
+          <option value="5m">{{ $t('ui.fiveMinutes') }}</option>
+          <option value="10m">{{ $t('ui.tenMinutes') }}</option>
+          <option value="30m">{{ $t('ui.thirtyMinutes') }}</option>
+          <option value="6h">{{ $t('ui.sixHours') }}</option>
+          <option value="12h">{{ $t('ui.twelveHours') }}</option>
+          <option value="24h">{{ $t('ui.twentyFourHours') }}</option>
         </select>
         <button class="btn btn-sm btn-outline-primary" type="button" @click="refreshTotals" :disabled="refreshing">
-          {{ refreshing ? "…" : "Refresh" }}
+          {{ refreshing ? '…' : $t('labels.refresh') }}
         </button>
       </div>
     </div>
@@ -63,7 +63,7 @@
     <div class="card queue-card mb-3">
       <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-          <h6 class="mb-0">Queue Status</h6>
+          <h6 class="mb-0">{{ $t('ui.queueStatus') }}</h6>
           <div class="btn-group btn-group-sm" role="group">
             <button
               v-for="tab in typeTabs"
@@ -81,19 +81,19 @@
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
-                <th>Channel / Topic</th>
-                <th>Type</th>
-                <th>State</th>
-                <th>Backlog</th>
-                <th>Partitions</th>
-                <th>Idle (s)</th>
-                <th>Age Risk</th>
+                <th>{{ $t('ui.channelTopic') }}</th>
+                <th>{{ $t('ui.type') }}</th>
+                <th>{{ $t('ui.state') }}</th>
+                <th>{{ $t('ui.backlog') }}</th>
+                <th>{{ $t('ui.partitions') }}</th>
+                <th>{{ $t('ui.idleS') }}</th>
+                <th>{{ $t('ui.ageRisk') }}</th>
                 <th></th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="filteredQueueRows.length === 0">
-                <td colspan="8" class="text-muted text-center py-4">No queue data</td>
+                <td colspan="8" class="text-muted text-center py-4">{{ $t('ui.noQueueData') }}</td>
               </tr>
               <tr v-for="(row, idx) in filteredQueueRows" :key="idx">
                 <td>
@@ -101,9 +101,9 @@
                   <span class="text-muted"> / {{ row.topic }}</span>
                 </td>
                 <td>
-                  <span class="badge type-badge" :class="'type-' + row.mood">{{ row.moodLabel }}</span>
+                  <span class="badge type-badge" :class="'type-' + row.mood">{{ $uiText(row.mood) }}</span>
                 </td>
-                <td :class="row.state === 'Run' ? 'text-success' : 'text-danger'">{{ row.state }}</td>
+                <td :class="row.state === 'Run' ? 'text-success' : 'text-danger'">{{ $uiText(row.state) }}</td>
                 <td>
                   <span :class="row.size > 1000 ? 'text-danger fw-semibold' : row.size > 100 ? 'text-warning' : ''">
                     {{ formatNum(row.size) }}
@@ -123,7 +123,7 @@
                     class="btn btn-sm btn-outline-primary"
                     :to="'/admin/queue/detail/' + row.channel + ':' + row.topic"
                   >
-                    Detail
+                    {{ $t('ui.detail') }}
                   </router-link>
                 </td>
               </tr>
@@ -131,7 +131,7 @@
           </table>
         </div>
         <div class="mt-2 text-end" v-if="queueFlat.length > 0">
-          <router-link to="/admin/queue" class="small">View all queues →</router-link>
+          <router-link to="/admin/queue" class="small">{{ $t('ui.viewAllQueues') }}</router-link>
         </div>
       </div>
     </div>
@@ -142,27 +142,27 @@
         <div class="card queue-card h-100">
           <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <h6 class="mb-0">Recent Dead Letters (DLQ)</h6>
-              <router-link to="/admin/log/dlq" class="small">All →</router-link>
+              <h6 class="mb-0">{{ $t('ui.recentDeadLettersDLQ') }}</h6>
+              <router-link to="/admin/log/dlq" class="small">{{ $t('ui.all') }}</router-link>
             </div>
             <div class="table-responsive">
               <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
-                    <th>ID</th>
-                    <th>Topic</th>
-                    <th>Status</th>
-                    <th>Time</th>
+                    <th>{{ $t('ui.id') }}</th>
+                    <th>{{ $t('ui.topic') }}</th>
+                    <th>{{ $t('ui.status') }}</th>
+                    <th>{{ $t('ui.time') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-if="dlqRows.length === 0">
-                    <td colspan="4" class="text-muted text-center py-3">No dead letters</td>
+                    <td colspan="4" class="text-muted text-center py-3">{{ $t('ui.noDeadLetters') }}</td>
                   </tr>
                   <tr v-for="(d, i) in dlqRows" :key="i">
                     <td><code class="small">{{ shortId(d.id) }}</code></td>
                     <td class="small">{{ d.topicName || d.topic || "—" }}</td>
-                    <td><span class="badge text-bg-danger">{{ d.status || "failed" }}</span></td>
+                    <td><span class="badge text-bg-danger">{{ $uiText(d.status || 'failed') }}</span></td>
                     <td class="text-muted small">{{ formatTime(d.addTime || d.createdAt || d.time) }}</td>
                   </tr>
                 </tbody>
@@ -174,14 +174,14 @@
       <div class="col-lg-6">
         <div class="card queue-card h-100">
           <div class="card-body">
-            <h6 class="mb-2">System Health</h6>
+            <h6 class="mb-2">{{ $t('ui.systemHealth') }}</h6>
             <div class="table-responsive">
               <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
-                    <th>Component</th>
-                    <th>Status</th>
-                    <th>Detail</th>
+                    <th>{{ $t('ui.component') }}</th>
+                    <th>{{ $t('ui.status') }}</th>
+                    <th>{{ $t('ui.detail') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -189,7 +189,7 @@
                     <td>{{ h.name }}</td>
                     <td>
                       <span class="badge" :class="h.ok ? 'text-bg-success' : 'text-bg-warning'">
-                        {{ h.ok ? "Healthy" : "Attention" }}
+                        {{ $t(h.ok ? 'labels.healthy' : 'labels.attention') }}
                       </span>
                     </td>
                     <td class="text-muted small">{{ h.detail }}</td>
@@ -207,15 +207,15 @@
       <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <h6 class="mb-0">
-            Advanced Metrics
-            <span class="badge text-bg-success ms-2">LIVE</span>
+            {{ $t('ui.advancedMetrics') }}
+            <span class="badge text-bg-success ms-2">{{ $t('ui.liveBadge') }}</span>
           </h6>
-          <span class="text-muted small">Consumer groups · latency · sequence · delay</span>
+          <span class="text-muted small">{{ $t('ui.consumerGroupsLatencySequenceDelay') }}</span>
         </div>
         <div class="row g-3 mb-3">
-          <div class="col-4"><div class="card kpi-card"><div class="card-body py-2"><div class="small text-muted">Published · current minute</div><div class="kpi-value">{{ formatNum(liveMinuteMetrics.published) }}</div></div></div></div>
-          <div class="col-4"><div class="card kpi-card"><div class="card-body py-2"><div class="small text-muted">Succeeded · current minute</div><div class="kpi-value text-success">{{ formatNum(liveMinuteMetrics.success) }}</div></div></div></div>
-          <div class="col-4"><div class="card kpi-card"><div class="card-body py-2"><div class="small text-muted">Failed · current minute</div><div class="kpi-value" :class="liveMinuteMetrics.failed ? 'text-danger' : ''">{{ formatNum(liveMinuteMetrics.failed) }}</div></div></div></div>
+          <div class="col-4"><div class="card kpi-card"><div class="card-body py-2"><div class="small text-muted">{{ $t('ui.publishedCurrentMinute') }}</div><div class="kpi-value">{{ formatNum(liveMinuteMetrics.published) }}</div></div></div></div>
+          <div class="col-4"><div class="card kpi-card"><div class="card-body py-2"><div class="small text-muted">{{ $t('ui.succeededCurrentMinute') }}</div><div class="kpi-value text-success">{{ formatNum(liveMinuteMetrics.success) }}</div></div></div></div>
+          <div class="col-4"><div class="card kpi-card"><div class="card-body py-2"><div class="small text-muted">{{ $t('ui.failedCurrentMinute') }}</div><div class="kpi-value" :class="liveMinuteMetrics.failed ? 'text-danger' : ''">{{ formatNum(liveMinuteMetrics.failed) }}</div></div></div></div>
         </div>
         <div class="row g-3 mb-3">
           <div class="col-6 col-md-4 col-xl-2" v-for="kpi in advancedMetricCards" :key="kpi.key">
@@ -230,26 +230,26 @@
         </div>
         <div class="row g-3">
           <div class="col-lg-6">
-            <h6 class="small text-muted mb-2">Latency P50 / P95 / P99</h6>
+            <h6 class="small text-muted mb-2">{{ $t('ui.latencyP50P95P99') }}</h6>
             <div class="chart-h-sm">
-              <v-chart class="chart" :option="latencyOption" autoresize />
+              <v-chart class="chart" ref="latencyChart" :option="latencyOption" autoresize />
             </div>
           </div>
           <div class="col-lg-6">
-            <h6 class="small text-muted mb-2">Consumer Groups</h6>
+            <h6 class="small text-muted mb-2">{{ $t('ui.consumerGroups') }}</h6>
             <div class="table-responsive">
               <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
-                    <th>Group</th>
-                    <th>Members</th>
-                    <th>Lag</th>
-                    <th>Pending</th>
+                    <th>{{ $t('ui.group') }}</th>
+                    <th>{{ $t('ui.members') }}</th>
+                    <th>{{ $t('ui.lag') }}</th>
+                    <th>{{ $t('ui.pending') }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-if="metricsLoading"><td colspan="4" class="text-muted text-center">Loading…</td></tr>
-                  <tr v-else-if="consumerGroups.length === 0"><td colspan="4" class="text-muted text-center py-4">No consumer group data in the selected window</td></tr>
+                  <tr v-if="metricsLoading"><td colspan="4" class="text-muted text-center">{{ $t('ui.loading64') }}</td></tr>
+                  <tr v-else-if="consumerGroups.length === 0"><td colspan="4" class="text-muted text-center py-4">{{ $t('ui.noConsumerGroupDataInTheSelectedWindow') }}</td></tr>
                   <tr v-for="(r, i) in consumerGroups" :key="i">
                     <td class="small">{{ r.group }}</td>
                     <td>{{ r.members }}</td>
@@ -263,26 +263,26 @@
         </div>
         <div class="row g-3 mt-1">
           <div class="col-lg-6">
-            <h6 class="small text-muted mb-2">Hot Sequence orderKeys</h6>
+            <h6 class="small text-muted mb-2">{{ $t('ui.hotSequenceOrderKeys') }}</h6>
             <div class="table-responsive">
               <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
-                    <th>orderKey</th>
-                    <th>Queue</th>
-                    <th>List Len</th>
-                    <th>Status</th>
+                    <th>{{ $t('ui.orderkey') }}</th>
+                    <th>{{ $t('ui.queue') }}</th>
+                    <th>{{ $t('ui.listLen') }}</th>
+                    <th>{{ $t('ui.status') }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-if="sequenceHotkeys.length === 0"><td colspan="4" class="text-muted text-center py-4">No sequence order keys with backlog</td></tr>
+                  <tr v-if="sequenceHotkeys.length === 0"><td colspan="4" class="text-muted text-center py-4">{{ $t('ui.noSequenceOrderKeysWithBacklog') }}</td></tr>
                   <tr v-for="(r, i) in sequenceHotkeys" :key="i">
                     <td><code class="small">{{ r.orderKey }}</code></td>
                     <td class="small"><strong>{{ r.channel }}</strong> / {{ r.topic }}</td>
                     <td :class="r.listLen > 50 ? 'text-danger fw-semibold' : ''">{{ r.listLen }}</td>
                     <td>
                       <span class="badge" :class="r.ok ? 'text-bg-success' : 'text-bg-warning'">
-                        {{ r.ok ? "OK" : "Blocked" }}
+                        {{ $t(r.ok ? 'labels.ok' : 'labels.blocked') }}
                       </span>
                     </td>
                   </tr>
@@ -291,24 +291,24 @@
             </div>
           </div>
           <div class="col-lg-6">
-            <h6 class="small text-muted mb-2">Delay Promote Lag</h6>
+            <h6 class="small text-muted mb-2">{{ $t('ui.delayPromoteLag') }}</h6>
             <div class="table-responsive">
               <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                   <tr>
-                    <th>Channel / Topic</th>
-                    <th>Due</th>
-                    <th>Promote lag</th>
-                    <th>P99</th>
+                    <th>{{ $t('ui.channelTopic') }}</th>
+                    <th>{{ $t('ui.due') }}</th>
+                    <th>{{ $t('ui.promoteLag') }}</th>
+                    <th>{{ $t('ui.p99') }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-if="delayPromoteRows.length === 0"><td colspan="4" class="text-muted text-center py-4">No delay queues in the selected window</td></tr>
+                  <tr v-if="delayPromoteRows.length === 0"><td colspan="4" class="text-muted text-center py-4">{{ $t('ui.noDelayQueuesInTheSelectedWindow') }}</td></tr>
                   <tr v-for="(r, i) in delayPromoteRows" :key="i">
                     <td class="small"><strong>{{ r.channel }}</strong> / {{ r.topic }}</td>
                     <td>{{ r.dueWaiting }}</td>
-                    <td :class="r.promoteLagMs > 5000 ? 'text-danger' : ''">{{ r.promoteLagMs }} ms</td>
-                    <td>{{ r.p99LagMs }} ms</td>
+                    <td :class="r.promoteLagMs > 5000 ? 'text-danger' : ''">{{ $t('ui.valueMs', { value0: r.promoteLagMs }) }}</td>
+                    <td>{{ $t('ui.valueMs', { value0: r.p99LagMs }) }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -327,15 +327,15 @@
           @click="showNodes = !showNodes"
         >
           <span class="me-1">{{ showNodes ? "▾" : "▸" }}</span>
-          Nodes / Infrastructure
+          {{ $t('ui.nodesInfrastructure') }}
         </button>
         <span class="text-muted small">
-          {{ pods.length }} host(s) · CPU / Memory
+          {{ $t('ui.hostSummary', { value0: pods.length }) }}
         </span>
       </div>
       <div class="card-body pt-0" v-show="showNodes">
         <div v-if="pods.length === 0" class="text-muted small py-3 text-center">
-          No pod heartbeat
+          {{ $t('ui.noPodHeartbeat') }}
         </div>
         <div v-for="(item, index) in pods" :key="index" class="mb-3" :class="{ 'mb-0': index === pods.length - 1 }">
           <div class="fw-semibold mb-2">{{ item.hostName }}</div>
@@ -343,20 +343,20 @@
             <table class="table table-hover align-middle mb-0">
               <thead class="table-light">
                 <tr>
-                  <th>Cpu Total</th>
-                  <th>Cpu Percent</th>
-                  <th>Memory Total</th>
-                  <th>Memory Percent</th>
-                  <th>Memory Used</th>
+                  <th>{{ $t('ui.cpuTotal') }}</th>
+                  <th>{{ $t('ui.cpuPercent') }}</th>
+                  <th>{{ $t('ui.memoryTotal') }}</th>
+                  <th>{{ $t('ui.memoryPercent') }}</th>
+                  <th>{{ $t('ui.memoryUsed') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>{{ item.cpuCount }}</td>
                   <td>{{ item.cpuPercent }}(%)</td>
-                  <td>{{ item.memoryTotal }}(GB)</td>
+                  <td>{{ $t('ui.valueGB', { value0: item.memoryTotal }) }}</td>
                   <td>{{ item.memoryPercent }}(%)</td>
-                  <td>{{ item.memoryUsed }}(MB)</td>
+                  <td>{{ $t('ui.valueMB', { value0: item.memoryUsed }) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -370,11 +370,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from "vue";
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue";
 import { useRouter } from "vueRouter";
 import LoginModal from "./components/loginModal.vue";
 
 const [line1, useR, homeEle] = [ref(null), useRouter(), ref(null)];
+const latencyChart = ref(null);
+let resizePending = false;
 const [loginId, loginModal] = [ref("staticBackdrop"), ref("loginModal")];
 const [execTime, sseUrl] = [ref("5m"), ref("")];
 
@@ -403,12 +405,12 @@ const queueFlat = ref([]);
 const scheduleRows = ref([]);
 const dlqRows = ref([]);
 const typeFilter = ref("all");
-const typeTabs = [
-  { value: "all", label: "All" },
-  { value: "normal", label: "Normal" },
-  { value: "delay", label: "Delay" },
-  { value: "sequence", label: "Sequence" },
-];
+const typeTabs = computed(() => [
+  { value: "all", label: uiT("labels.all") },
+  { value: "normal", label: uiT("ui.normal") },
+  { value: "delay", label: uiT("ui.delay") },
+  { value: "sequence", label: uiT("ui.sequential") },
+]);
 
 const liveReady = ref(0);
 const livePending = ref(0);
@@ -429,6 +431,7 @@ const metricsLoading = ref(false);
 const liveMinuteMetrics = ref({ published: 0, success: 0, failed: 0 });
 const delayPromoteRows = ref([]);
 const latencyOption = ref({});
+const latencySnapshot = ref(null);
 
 const successRate = computed(() => {
   const s = Number(totals.value.success_count) || 0;
@@ -463,51 +466,51 @@ const primaryKpis = computed(() => {
   return [
     {
       key: "pending",
-      label: "Pending",
+      label: uiT("ui.pending"),
       display: formatNum(pending),
-      sub: "Unacked (SSE)",
+      sub: uiT("labels.unacked"),
       tone: pending > 1000 ? "kpi-danger" : pending > 100 ? "kpi-warning" : "kpi-primary",
       valueClass: pending > 1000 ? "text-danger" : "",
     },
     {
       key: "backlog",
-      label: "Backlog",
+      label: uiT("ui.backlog"),
       display: formatNum(ready),
-      sub: "Ready / XLEN",
+      sub: uiT("labels.readyLength"),
       to: "/admin/queue",
       tone: ready > 5000 ? "kpi-danger" : ready > 500 ? "kpi-warning" : "kpi-info",
       valueClass: ready > 5000 ? "text-danger" : "",
     },
     {
       key: "consumers",
-      label: "Consumers",
+      label: uiT("labels.consumers"),
       display: String(consumerCount),
-      sub: consumerCount === 0 ? "None online" : "Pods reporting",
+      sub: consumerCount === 0 ? uiT("labels.noneOnline") : uiT("labels.podsReporting"),
       tone: consumerCount === 0 ? "kpi-danger" : "kpi-secondary",
       valueClass: consumerCount === 0 ? "text-danger" : "",
     },
     {
       key: "successRate",
-      label: "Success Rate",
+      label: uiT("labels.successRate"),
       display: rate,
-      sub: "success / (success+fail)",
+      sub: uiT("labels.successFormula"),
       to: "/admin/log/event?status=success",
       tone: "kpi-success",
     },
     {
       key: "failed",
-      label: "Failed / DLQ",
+      label: uiT("labels.failedDlq"),
       display: formatNum(fail),
-      sub: dlqRatePerMin.value > 0 ? `~${dlqRatePerMin.value.toFixed(1)}/min` : "Mongo failed",
+      sub: dlqRatePerMin.value > 0 ? uiT("labels.approxPerMinute", {count: dlqRatePerMin.value.toFixed(1)}) : uiT("labels.mongoFailed"),
       to: "/admin/log/event?status=failed",
       tone: fail > 0 ? "kpi-danger" : "kpi-secondary",
       valueClass: fail > 0 ? "text-danger" : "",
     },
     {
       key: "scheduled",
-      label: "Scheduled",
+      label: uiT("labels.scheduled"),
       display: formatNum(sched),
-      sub: "Delay streams",
+      sub: uiT("labels.delayStreams"),
       to: "/admin/schedule",
       tone: "kpi-warning",
     },
@@ -519,31 +522,31 @@ const advancedMetricCards = computed(() => {
   return [
     {
       key: "e2eP99",
-      label: "E2E Latency P99",
+      label: uiT("labels.e2eLatency"),
       display: m.e2eLatencyP99Sec == null ? "—" : m.e2eLatencyP99Sec + " s",
-      sub: `P50 ${m.e2eLatencyP50Sec} · P95 ${m.e2eLatencyP95Sec}`,
+      sub: `P50 ${m.e2eLatencyP50Sec ?? "—"} · P95 ${m.e2eLatencyP95Sec ?? "—"}`,
       tone: m.e2eLatencyP99Sec > 1 ? "kpi-danger" : m.e2eLatencyP99Sec > 0.3 ? "kpi-warning" : "kpi-info",
       valueClass: m.e2eLatencyP99Sec > 1 ? "text-danger" : "",
     },
     {
       key: "lag",
-      label: "Consumer Lag",
+      label: uiT("labels.consumerLag"),
       display: m.lagTotal == null ? "—" : formatNum(m.lagTotal),
-      sub: "latest − last ACK",
+      sub: uiT("labels.lastAck"),
       tone: m.lagTotal > 10000 ? "kpi-danger" : m.lagTotal > 1000 ? "kpi-warning" : "kpi-success",
     },
     {
       key: "oldest",
-      label: "Oldest Msg Age",
+      label: uiT("labels.oldestAge"),
       display: m.oldestAgeSec == null ? "—" : m.oldestAgeSec + " s",
-      sub: "max unacked age",
+      sub: uiT("labels.maxUnackedAge"),
       tone: m.oldestAgeSec > 300 ? "kpi-danger" : m.oldestAgeSec > 60 ? "kpi-warning" : "kpi-secondary",
     },
     {
       key: "retry",
-      label: "Retry Rate",
-      display: m.retryRate == null ? "—" : m.retryRate + "/min",
-      sub: "re-delivery",
+      label: uiT("labels.retryRate"),
+      display: m.retryRate == null ? "—" : uiT("labels.perMinute", {count: m.retryRate}),
+      sub: uiT("labels.redelivery"),
       tone: m.retryRate > 50 ? "kpi-danger" : "kpi-warning",
     },
   ];
@@ -565,32 +568,32 @@ const healthRows = computed(() => {
   console.log(connOk.value)
   return [
     {
-      name: "Dashboard SSE",
+      name: uiT("labels.dashboardSse"),
       ok: connOk.value,
-      detail: connOk.value ? `stream · ${execTime.value}` : "Reconnecting",
+      detail: connOk.value ? uiT("labels.streamDuration", {duration: durationLabel(execTime.value)}) : uiT("labels.reconnecting"),
     },
     {
-      name: "Consumers",
+      name: uiT("labels.consumers"),
       ok: podN > 0,
-      detail: podN > 0 ? `${podN} instance(s)` : "No pod heartbeat",
+      detail: podN > 0 ? uiT("labels.instances", {count: podN}) : uiT("ui.noPodHeartbeat"),
     },
     {
-      name: "Pending",
+      name: uiT("ui.pending"),
       ok: !pendingHigh,
-      detail: `Pending=${formatNum(livePending.value)}`,
+      detail: uiT("labels.pendingCount", {count: formatNum(livePending.value)}),
     },
     {
-      name: "Message Age",
+      name: uiT("labels.messageAge"),
       ok: !idleHigh,
-      detail: `Max idle ${maxIdle.value}s`,
+      detail: uiT("labels.maxIdle", {count: maxIdle.value}),
     },
     {
-      name: "DLQ",
+      name: uiT("ui.deadLetters"),
       ok: fail < 100,
       detail:
         fail > 0
-          ? `fail=${formatNum(fail)} · ~${dlqRatePerMin.value.toFixed(1)}/min`
-          : "No significant failures",
+          ? uiT("labels.failureRate", {count: formatNum(fail), rate: dlqRatePerMin.value.toFixed(1)})
+          : uiT("labels.noFailures"),
     },
   ];
 });
@@ -598,7 +601,7 @@ const healthRows = computed(() => {
 function formatNum(n) {
   const v = Number(n);
   if (!Number.isFinite(v)) return "—";
-  return v.toLocaleString();
+  return v.toLocaleString(uiLocale());
 }
 
 function shortId(id) {
@@ -612,7 +615,7 @@ function formatTime(t) {
   try {
     const d = new Date(t);
     if (Number.isNaN(d.getTime())) return String(t);
-    return d.toLocaleString();
+    return d.toLocaleString(uiLocale());
   } catch {
     return String(t);
   }
@@ -630,10 +633,10 @@ function ageRiskClass(row) {
 function ageRiskLabel(row) {
   const idle = Number(row.idle) || 0;
   const size = Number(row.size) || 0;
-  if (size > 0 && idle > 300) return "Stale";
-  if (size > 0 && idle > 60) return "Aging";
-  if (size > 1000) return "Heavy";
-  return "OK";
+  if (size > 0 && idle > 300) return uiT("labels.stale");
+  if (size > 0 && idle > 60) return uiT("labels.aging");
+  if (size > 1000) return uiT("labels.heavy");
+  return uiT("labels.ok");
 }
 
 function normalizeMood(raw) {
@@ -647,12 +650,12 @@ function normalizeMood(raw) {
 }
 
 function moodLabel(m) {
-  if (m === "delay") return "Delay";
-  if (m === "sequence") return "Sequence";
-  return "Normal";
+  if (m === "delay") return uiT("ui.delay");
+  if (m === "sequence") return uiT("ui.sequential");
+  return uiT("ui.normal");
 }
 
-function buildProduceConsumeTrendOption(values, durationLabel) {
+function buildProduceConsumeTrendOption(values, duration) {
   const list = (Array.isArray(values) ? values : []).slice(-1000);
   const xdata = [];
   const produce = [];
@@ -672,7 +675,7 @@ function buildProduceConsumeTrendOption(values, durationLabel) {
     consume.push(point.consumed != null ? Number(point.consumed) : ready);
     const ts = Number(point.timestamp);
     const parsedTs = Number.isFinite(ts) ? ts : Date.parse(String(point.timestamp || ""));
-    xdata.push(Number.isFinite(parsedTs) ? new Date(parsedTs < 1e12 ? parsedTs * 1000 : parsedTs).toLocaleString() : "");
+    xdata.push(Number.isFinite(parsedTs) ? new Date(parsedTs < 1e12 ? parsedTs * 1000 : parsedTs).toLocaleString(uiLocale()) : "");
     liveReady.value = ready;
     livePending.value = pending;
     liveTotal.value = total;
@@ -690,11 +693,11 @@ function buildProduceConsumeTrendOption(values, durationLabel) {
   return {
     color: ["#3b82f6", "#22c55e"],
     title: {
-      text: "Message Produce & Consume Trend",
+      text: uiT("labels.messageTrend"),
       left: 12,
       top: 8,
       textStyle: { fontSize: 14, fontWeight: 600, color: "#1e293b" },
-      subtext: durationLabel ? `(${durationLabel})` : "",
+      subtext: duration ? `(${durationLabel(duration)})` : "",
       subtextStyle: { fontSize: 11, color: "#94a3b8" },
     },
     tooltip: {
@@ -722,8 +725,8 @@ function buildProduceConsumeTrendOption(values, durationLabel) {
     },
     legend: {
       data: [
-        { name: "Produced", icon: "circle" },
-        { name: "Consumed", icon: "circle" },
+        { name: uiT("labels.produced"), icon: "circle" },
+        { name: uiT("labels.consumed"), icon: "circle" },
       ],
       right: 16,
       top: 10,
@@ -736,18 +739,18 @@ function buildProduceConsumeTrendOption(values, durationLabel) {
     xAxis: {
       type: "category",
       boundaryGap: false,
-      name: "Time",
+      name: uiT("ui.time"),
       nameLocation: "middle",
       nameGap: 24,
-      data: xdata.length ? xdata : ["No samples"],
+      data: xdata.length ? xdata : [uiT("labels.noSamples")],
       axisLine: { show: true, lineStyle: { color: "#cbd5e1" } },
       axisTick: { show: true },
-      axisLabel: { color: "#94a3b8", fontSize: 11, hideOverlap: true },
+      axisLabel: { color: "#94a3b8", fontSize: 11, hideOverlap: true, showMaxLabel: false },
       splitLine: { show: false },
     },
     yAxis: {
       type: "value",
-      name: "Messages",
+      name: uiT("labels.messages"),
       nameLocation: "middle",
       nameGap: 42,
       axisLine: { show: true, lineStyle: { color: "#cbd5e1" } },
@@ -758,7 +761,7 @@ function buildProduceConsumeTrendOption(values, durationLabel) {
     dataZoom: [{ type: "inside", start: 0, end: 100, zoomOnMouseWheel: true, moveOnMouseMove: true }],
     series: [
       {
-        name: "Produced",
+        name: uiT("labels.produced"),
         type: "line",
         smooth: true,
         symbol: "circle",
@@ -774,7 +777,7 @@ function buildProduceConsumeTrendOption(values, durationLabel) {
         data: produce.length ? produce : [null],
       },
       {
-        name: "Consumed",
+        name: uiT("labels.consumed"),
         type: "line",
         smooth: true,
         symbol: "circle",
@@ -808,7 +811,7 @@ function buildMockLatencyOption() {
     grid: { top: 28, left: 8, right: 8, bottom: 4, containLabel: true },
     xAxis: {
       type: "category",
-      data: ["-25m", "-20m", "-15m", "-10m", "-5m", "now"],
+      data: ["-25m", "-20m", "-15m", "-10m", "-5m", uiT("labels.now")],
       axisLabel: { color: "#94a3b8", fontSize: 10 },
       axisLine: { lineStyle: { color: "#e2e8f0" } },
       axisTick: { show: false },
@@ -957,22 +960,8 @@ async function loadMetrics() {
     advancedMetrics.value.e2eLatencyP50Sec = latency.p50 ?? null;
     advancedMetrics.value.e2eLatencyP95Sec = latency.p95 ?? null;
     advancedMetrics.value.e2eLatencyP99Sec = latency.p99 ?? null;
-    const hasLatencySamples = [latency.p50, latency.p95, latency.p99].some((value) => value != null && Number.isFinite(Number(value)));
-    latencyOption.value = {
-      title: hasLatencySamples
-        ? { show: false }
-        : { text: "No latency samples in the selected window", left: "center", top: "middle", textStyle: { fontSize: 12, color: "#94a3b8", fontWeight: "normal" } },
-      tooltip: { trigger: "axis" },
-      legend: { data: ["P50", "P95", "P99"], top: 0 },
-      grid: { top: 36, left: 64, right: 16, bottom: 28, containLabel: true },
-      xAxis: { type: "category", name: "", nameLocation: "middle", nameGap: 24, data: ["last 15m"], axisLine: { show: true, lineStyle: { color: "#cbd5e1" } }, axisTick: { show: true }, axisLabel: { color: "#94a3b8" } },
-      yAxis: { type: "value", name: "Latency (s)", nameLocation: "middle", nameGap: 30, nameTextStyle: { color: "#334155", fontSize: 13, fontWeight: 500 }, min: 0, axisLine: { show: true, lineStyle: { color: "#cbd5e1" } }, axisTick: { show: true }, axisLabel: { color: "#475569", fontSize: 12, margin: 10, formatter: (v) => v + " s" }, splitLine: { show: true, lineStyle: { color: "#f1f5f9" } } },
-      series: [
-        { name: "P50", type: "bar", data: [latency.p50 == null ? null : latency.p50] },
-        { name: "P95", type: "bar", data: [latency.p95 == null ? null : latency.p95] },
-        { name: "P99", type: "bar", data: [latency.p99 == null ? null : latency.p99] },
-      ],
-    };
+    latencySnapshot.value = latency;
+    updateLatencyChart();
     delayPromoteRows.value = (metricsData.delayQueues || []).map((row) => ({
       channel: row.channel, topic: row.topic, dueWaiting: row.dueWaiting, promoteLagMs: null, p99LagMs: null,
     }));
@@ -1000,14 +989,20 @@ async function refreshTotals() {
   refreshing.value = true;
   try {
     await Promise.all([loadTotals(), loadQueues(), loadSchedules(), loadDlq(), loadMetrics()]);
-    lastUpdate.value = "Updated " + new Date().toLocaleTimeString();
+    lastUpdate.value = Date.now();
   } finally {
     refreshing.value = false;
   }
 }
 
 function resize() {
-  line1.value?.resize();
+  if (resizePending) return;
+  resizePending = true;
+  nextTick(() => {
+    resizePending = false;
+    line1.value?.resize();
+    latencyChart.value?.resize();
+  });
 }
 
 watch(
@@ -1055,7 +1050,7 @@ function sseConnect() {
         queuesCount.value = queues.value.length;
         dashboardStream.Close();
         queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
-        lastUpdate.value = "Updated " + new Date().toLocaleTimeString();
+        lastUpdate.value = Date.now();
         dashboardStream.Retry(sseConnect, 3000);
         return;
       }
@@ -1108,15 +1103,10 @@ onMounted(() => {
   queuedMessagesOption.value = buildProduceConsumeTrendOption([], execTime.value);
   latencyOption.value = {};
 
-  const observerFun = () => {
-    resize();
-    return false;
-  };
-  resizeObserver = new ResizeObserver(() => {
-    Base.Debounce(observerFun(), 5000);
-  });
-  const parentEle = homeEle.value.parentElement;
-  resizeObserver.observe(parentEle);
+  resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(homeEle.value);
+  // Keep both charts aligned with viewport and sidebar changes.
+  window.addEventListener("resize", resize);
   getPods();
   sseConnect();
   refreshTotals();
@@ -1126,26 +1116,63 @@ onUnmounted(() => {
   dashboardStream.Stop();
   podsStream.Stop();
   if (resizeObserver) resizeObserver.disconnect();
+  window.removeEventListener("resize", resize);
+});
+
+function updateLatencyChart() {
+  const latency = latencySnapshot.value;
+  if (!latency) return;
+  const hasLatencySamples = [latency.p50, latency.p95, latency.p99].some(value => value != null && Number.isFinite(Number(value)));
+  latencyOption.value = {
+    title: hasLatencySamples
+      ? { show: false }
+      : { text: uiT("labels.noLatencySamples"), left: "center", top: "middle", textStyle: { fontSize: 12, color: "#94a3b8", fontWeight: "normal" } },
+    tooltip: { trigger: "axis" },
+    legend: { data: ["P50", "P95", "P99"], top: 0 },
+    grid: { top: 36, left: 64, right: 16, bottom: 28, containLabel: true },
+    xAxis: { type: "category", name: "", nameLocation: "middle", nameGap: 24, data: [uiT("labels.last15Minutes")], axisLine: { show: true, lineStyle: { color: "#cbd5e1" } }, axisTick: { show: true }, axisLabel: { color: "#94a3b8" } },
+    yAxis: { type: "value", name: uiT("labels.latencySeconds"), nameLocation: "middle", nameGap: 30, nameTextStyle: { color: "#334155", fontSize: 13, fontWeight: 500 }, min: 0, axisLine: { show: true, lineStyle: { color: "#cbd5e1" } }, axisTick: { show: true }, axisLabel: { color: "#475569", fontSize: 12, margin: 10, formatter: (v) => v + " s" }, splitLine: { show: true, lineStyle: { color: "#f1f5f9" } } },
+    series: [
+      { name: "P50", type: "bar", data: [latency.p50 == null ? null : latency.p50] },
+      { name: "P95", type: "bar", data: [latency.p95 == null ? null : latency.p95] },
+      { name: "P99", type: "bar", data: [latency.p99 == null ? null : latency.p99] },
+    ],
+  };
+}
+
+function durationLabel(value) {
+  const keys = {"5m": "ui.fiveMinutes", "10m": "ui.tenMinutes", "30m": "ui.thirtyMinutes", "6h": "ui.sixHours", "12h": "ui.twelveHours", "24h": "ui.twentyFourHours"};
+  return keys[value] ? uiT(keys[value]) : value;
+}
+watch(() => uiLocale(), () => {
+  queuedMessagesOption.value = buildProduceConsumeTrendOption(queues.value, execTime.value);
+  updateLatencyChart();
 });
 </script>
 
 <style scoped>
 .home {
+  min-width: 0;
   transition: opacity 0.5s ease;
   opacity: 1;
 }
 
 .chart-h {
+  position: relative;
   height: 300px;
   background: #fff;
   border-radius: 0.75rem;
 }
 
 .chart-h-sm {
+  position: relative;
   height: 220px;
 }
 
 .chart {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
   background-color: #ffffff;
   box-sizing: border-box;
   height: 100%;

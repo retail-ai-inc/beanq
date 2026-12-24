@@ -34,7 +34,7 @@ const props = defineProps({
 })
 const helpRef= ref(null);
 onMounted(()=>{
-  new bootstrap.Tooltip(helpRef.value);
+  new bootstrap.Tooltip(helpRef.value, {title: () => helpRef.value.getAttribute("data-bs-title")});
 })
 </script>
 <style scoped>

@@ -3,15 +3,10 @@
   <div class="container">
     <div class="row g-3 align-items-center m-2">
       <div class="col-2 text-end">
-        <label for="clientId" class="col-form-label">Bot Auth Token:</label>
+        <label for="slack-bot-token" class="col-form-label">{{ $t('ui.botAuthToken') }}</label>
       </div>
       <div class="col-6">
-        <input type="text" id="slack" class="form-control" v-model="slack.botAuthToken" aria-describedby="passwordHelpInline" required>
-      </div>
-      <div class="col-3">
-        <span id="clientIdHelpInline" class="form-text">
-
-        </span>
+        <input type="text" id="slack-bot-token" class="form-control" v-model="slack.botAuthToken" required>
       </div>
     </div>
   </div>
