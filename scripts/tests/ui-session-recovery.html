@@ -1,0 +1,121 @@
+<!doctype html>
+<!-- Serve the repository root (python3 -m http.server 8765), then open
+     http://localhost:8765/scripts/tests/ui-session-recovery.html in a browser. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Session recovery regression tests</title>
+<link rel="stylesheet" href="../../ui/static/bootstrap-5.3.3-dist/css/bootstrap.min.css">
+<script src="../../ui/static/vue3.5.13.js"></script>
+<script src="../../ui/static/vue-router4.5.0.js"></script>
+<script src="../../ui/static/vue3-sfc-loader/vue3-sfc-loader.js"></script>
+<script src="../../ui/static/bootstrap-5.3.3-dist/js/bootstrap.bundle.js"></script>
+<script src="../../ui/static/axios.min.js"></script>
+<script src="../../ui/static/base.js"></script>
+<script>window.BEANQ_BASE_URL = new URL(location.pathname, location.href).href;</script>
+<script src="../../ui/static/request.js"></script>
+<body>
+<h1>Session recovery regression tests</h1>
+<pre id="results">Running…</pre>
+<div id="app"></div>
+<script>
+(async () => {
+  const results = document.getElementById("results");
+  const failures = [];
+  const messages = [];
+  window.addEventListener("error", event => failures.push(event.message));
+  window.addEventListener("unhandledrejection", event => failures.push(String(event.reason)));
+  function assert(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+  async function settle() {
+    await Vue.nextTick();
+    // Also catch callbacks left behind by Bootstrap's fade transitions.
+    await new Promise(resolve => setTimeout(resolve, 450));
+  }
+  function clean() {
+    assert(!document.querySelector(".modal-backdrop"), "Backdrop remained on login page");
+    assert(!document.querySelector(".modal.show"), "Expired-session popup remained visible");
+    assert(!document.body.classList.contains("modal-open"), "Body remained locked");
+    assert(document.body.style.overflow !== "hidden", "Scrolling was not restored");
+    assert(document.getElementById("username"), "Login form was not rendered");
+    document.getElementById("username").focus();
+    assert(document.activeElement.id === "username", "Popup focus trap blocked the login form");
+    assert(!failures.length, failures.join("\n"));
+  }
+
+  try {
+    const LoginModal = await window["vue3-sfc-loader"].loadModule("../../ui/src/pages/components/loginModal.vue", {
+      moduleCache: {vue: Vue, vueRouter: VueRouter},
+      async getFile(url) {
+        const response = await fetch(url, {cache: "no-store"});
+        if (!response.ok) throw new Error("Unable to load " + url);
+        return response.text();
+      },
+      addStyle() {},
+    });
+    let modal;
+    const Admin = {
+      components: {LoginModal},
+      setup() {
+        const instance = Vue.ref(null);
+        Vue.onMounted(() => { modal = instance.value; });
+        return {instance};
+      },
+      template: '<LoginModal id="session-test" ref="instance" />',
+    };
+    const router = VueRouter.createRouter({
+      history: VueRouter.createWebHashHistory(),
+      routes: [
+        {path: "/", redirect: "/admin/test"},
+        {path: "/admin/test", component: Admin},
+        {path: "/login", component: {template: '<label>Username <input id="username"></label>'}},
+      ],
+    });
+    const app = Vue.createApp({template: "<router-view />"});
+    app.config.globalProperties.$t = () => "Login again";
+    app.use(router);
+    app.mount("#app");
+    await router.isReady();
+    await router.replace("/admin/test?filter=failed");
+    await settle();
+
+    modal.error(new Error("expired"));
+    modal.error(new Error("another expired request"));
+    await settle();
+    assert(document.querySelectorAll(".modal-backdrop").length === 1, "Repeated errors created duplicate backdrops");
+    document.querySelector(".modal button").click();
+    await settle();
+    assert(router.currentRoute.value.path === "/login", "Login again did not navigate");
+    assert(router.currentRoute.value.query.redirect === "/admin/test?filter=failed", "Return route was lost");
+    clean();
+    messages.push("PASS: repeated expiry errors and Login again restore an accessible login form");
+
+    await router.replace("/admin/test");
+    await Vue.nextTick();
+    const oldModal = modal;
+    modal.error(new Error("expired"));
+    await router.replace("/login");
+    oldModal.error(new Error("late request after navigation"));
+    await settle();
+    clean();
+    messages.push("PASS: immediate automatic navigation and late errors leave no popup or transition callbacks");
+
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      await router.replace("/admin/test?attempt=" + attempt);
+      await Vue.nextTick();
+      redirectToLogin();
+      redirectToLogin();
+      await settle();
+      assert(router.currentRoute.value.path === "/login", "Repeat expiry did not redirect");
+      assert(router.currentRoute.value.query.redirect === "/admin/test?attempt=" + attempt, "Incorrect redirect target");
+      clean();
+    }
+    messages.push("PASS: session recovery works twice without reloading the app");
+    results.textContent = messages.join("\n");
+    document.title = "PASS: Session recovery";
+  } catch (error) {
+    results.textContent = messages.concat("FAIL: " + error.stack).join("\n");
+    document.title = "FAIL: Session recovery";
+  }
+})();
+</script>
