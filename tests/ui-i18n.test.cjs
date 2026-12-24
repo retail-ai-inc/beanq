@@ -48,7 +48,7 @@ function templateOf(source) {
     return head.slice(head.indexOf('<template>') + '<template>'.length, head.lastIndexOf('</template>'));
 }
 function scriptOf(source) {
-    return source.match(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/i)?.[1];
+    return source.match(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/i)?.[1];
 }
 function templateForTextChecks(source) {
     // Keep source tokens separate when omitting comments and interpolations.
@@ -67,6 +67,7 @@ function decodeEntities(value) {
 
 test('component inspection matches script tag case and preserves source token boundaries', () => {
     assert.equal(scriptOf('<SCRIPT setup>const value = 1;</ScRiPt >'), 'const value = 1;');
+    assert.equal(scriptOf('<script>const value = 1;</script\t\n bar>'), 'const value = 1;');
     assert.equal(templateOf('<template><p>content</p></template><SCRIPT>const value = 1;</SCRIPT>'), '<p>content</p>');
     assert.equal(templateForTextChecks('<template><!<!-- ignored -->--></template>'), '<!\n-->');
     assert.equal(templateForTextChecks('<template><{{ value }}!--</template>'), '<\n!--');
