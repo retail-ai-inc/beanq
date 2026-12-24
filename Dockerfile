@@ -1,4 +1,4 @@
-FROM golang:1.26.0-alpine
+FROM golang:1.27.5-alpine
 
 ARG USE_CHINA_PROXY
 ENV USE_CHINA_PROXY=${USE_CHINA_PROXY}
@@ -12,8 +12,6 @@ RUN set -eux; \
   echo "Using default Golang Proxy"; \
   go env -w GOPROXY=https://proxy.golang.org,direct; \
   fi
-
-ENV GODEBUG httpmuxgo122=1
 
 # The latest alpine images don't have some tools like (`git` and `bash`).
 # Adding git, bash and openssh to the image

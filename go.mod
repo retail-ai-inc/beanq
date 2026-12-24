@@ -1,6 +1,8 @@
 module github.com/retail-ai-inc/beanq/v4
 
-go 1.26.0
+go 1.26.12
+
+toolchain go1.27.5
 
 require (
 	github.com/cenkalti/backoff/v4 v4.1.2
@@ -25,6 +27,7 @@ require (
 	github.com/stretchr/testify v1.11.1
 	go.mongodb.org/mongo-driver/v2 v2.11.0
 	go.uber.org/fx v1.24.0
+	golang.org/x/crypto v0.61.0
 	golang.org/x/oauth2 v0.30.0
 	golang.org/x/sync v0.25.0
 	gopkg.in/gomail.v2 v2.0.0-20160411212932-81ebce5c23df
@@ -72,7 +75,6 @@ require (
 	go.uber.org/dig v1.19.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.26.0 // indirect
-	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/exp v0.0.0-20240222234643-814bf88cf225 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect

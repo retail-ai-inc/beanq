@@ -12,14 +12,14 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/golang-jwt/jwt/v5"
-	"github.com/retail-ai-inc/beanq/v4/helper/bjwt"
 	"github.com/retail-ai-inc/beanq/v4/helper/bmongo"
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/middleware"
 	routing "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/router"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/domain/identity"
+	tokens "github.com/retail-ai-inc/beanq/v4/internal/routers/infrastructure/auth"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/infrastructure/persistence/mongo"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type fakeAuthorizationStore struct {
@@ -31,7 +31,7 @@ type fakeAuthorizationStore struct {
 }
 
 func activeStore(permissions ...int) *fakeAuthorizationStore {
-	return &fakeAuthorizationStore{user: &bmongo.User{Account: "user@example.com", Active: 1, RoleId: "role"}, permissions: permissions}
+	return &fakeAuthorizationStore{user: &bmongo.User{ID: bson.ObjectID{1}, CredentialVersion: "initial", Account: "user@example.com", Active: 1, RoleId: "role"}, permissions: permissions}
 }
 
 func (s *fakeAuthorizationStore) ActiveAccount(context.Context, string) (*bmongo.User, error) {
@@ -66,11 +66,14 @@ func authTestConfig() ui.Ui {
 	return config
 }
 
-func signedRequest(t *testing.T, method, path, username string) *http.Request {
+func signedRequest(t *testing.T, router *routing.Router, method, path, username string) *http.Request {
 	t.Helper()
-	token, err := bjwt.MakeHsToken(bjwt.Claim{UserName: username, RegisteredClaims: jwt.RegisteredClaims{
-		ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
-	}}, []byte(authTestConfig().JwtKey))
+	manager := tokens.NewManager(router.Config, router.Sessions)
+	subject := tokens.Subject{UserName: username, AccountID: (bson.ObjectID{1}).Hex(), Version: "initial", Source: tokens.SourceLocal}
+	if username == router.Config.Root.UserName {
+		subject = manager.RootSubject()
+	}
+	token, _, err := manager.Issue(context.Background(), subject, time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +109,7 @@ func TestProtectedRouteDeniesBeforeBusinessHandler(t *testing.T) {
 			}
 			called := false
 			router.Protected("DELETE /api/v1/redis/keys/{key}", identity.PermissionRedisKeyDelete, func(http.ResponseWriter, *http.Request) { called = true })
-			request := signedRequest(t, http.MethodDelete, "/api/v1/redis/keys/beanq:test", "user@example.com")
+			request := signedRequest(t, router, http.MethodDelete, "/api/v1/redis/keys/beanq:test", "user@example.com")
 			request.Header.Set("X-Role-Id", "40")
 			recorder := httptest.NewRecorder()
 			router.Mux.ServeHTTP(recorder, request)
@@ -137,7 +140,7 @@ func TestAuthorizationSnapshotAndRevocation(t *testing.T) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
-	request := signedRequest(t, http.MethodPost, "/retry", "user@example.com")
+	request := signedRequest(t, router, http.MethodPost, "/retry", "user@example.com")
 	for i, want := range []int{http.StatusNoContent, http.StatusForbidden, http.StatusUnauthorized} {
 		recorder := httptest.NewRecorder()
 		router.Mux.ServeHTTP(recorder, request)
@@ -165,7 +168,7 @@ func TestAccountRouteChecksStateWithoutRequiringRole(t *testing.T) {
 	router.Store = mongostore.Accounts{AccountStore: store}
 	router.Config = authTestConfig()
 	router.Account("POST /self", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	request := signedRequest(t, http.MethodPost, "/self", "user@example.com")
+	request := signedRequest(t, router, http.MethodPost, "/self", "user@example.com")
 	recorder := httptest.NewRecorder()
 	router.Mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusNoContent || store.roleCalls != 0 {
@@ -180,8 +183,10 @@ func TestAccountRouteChecksStateWithoutRequiringRole(t *testing.T) {
 }
 
 func TestMissingPolicyDeniedEvenForRoot(t *testing.T) {
+	router := routing.NewRouter()
+	router.Config = authTestConfig()
 	recorder := httptest.NewRecorder()
-	middleware.Auth(nil, authTestConfig(), middleware.AuthCookieName)(func(http.ResponseWriter, *http.Request) { t.Fatal("unclassified route ran") })(recorder, signedRequest(t, http.MethodGet, "/unclassified", "root"))
+	middleware.Auth(nil, authTestConfig(), middleware.AuthCookieName, router.Sessions)(func(http.ResponseWriter, *http.Request) { t.Fatal("unclassified route ran") })(recorder, signedRequest(t, router, http.MethodGet, "/unclassified", "root"))
 	if recorder.Code != http.StatusForbidden {
 		t.Fatal(recorder.Code)
 	}
@@ -214,7 +219,7 @@ func TestRootUsesDeclaredPermissionsWithoutMongo(t *testing.T) {
 	router.Config = authTestConfig()
 	router.Protected("DELETE /key", identity.PermissionRedisKeyDelete, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	recorder := httptest.NewRecorder()
-	router.Mux.ServeHTTP(recorder, signedRequest(t, http.MethodDelete, "/key", "root"))
+	router.Mux.ServeHTTP(recorder, signedRequest(t, router, http.MethodDelete, "/key", "root"))
 	if recorder.Code != http.StatusNoContent {
 		t.Fatal(recorder.Body.String())
 	}
@@ -278,10 +283,12 @@ func TestSSERevocationUsesCurrentAccountAndPermissions(t *testing.T) {
 	for _, disable := range []bool{false, true} {
 		t.Run(map[bool]string{false: "role-revoked", true: "account-disabled"}[disable], func(t *testing.T) {
 			store := activeStore(int(identity.PermissionRedisMonitor))
-			request := signedRequest(t, http.MethodGet, "/stream", "user@example.com")
+			router := routing.NewRouter()
+			router.Config = authTestConfig()
+			request := signedRequest(t, router, http.MethodGet, "/stream", "user@example.com")
 			request = request.WithContext(context.WithValue(request.Context(), middleware.PolicyKey{}, middleware.AccessPolicy{Mode: middleware.AccessPermission, Permission: identity.PermissionRedisMonitor}))
 			recorder := httptest.NewRecorder()
-			middleware.AuthSSEWithInterval(mongostore.Accounts{AccountStore: store}, authTestConfig(), "redis_monitor", middleware.AuthCookieName, time.Millisecond)(func(w http.ResponseWriter, r *http.Request) {
+			middleware.AuthSSEWithInterval(mongostore.Accounts{AccountStore: store}, authTestConfig(), "redis_monitor", middleware.AuthCookieName, time.Millisecond, router.Sessions)(func(w http.ResponseWriter, r *http.Request) {
 				store.mu.Lock()
 				if disable {
 					store.user.Active = 0
@@ -315,7 +322,7 @@ func TestSessionInfoReturnsExplicitRootAndEmptyPermissions(t *testing.T) {
 			username = "root"
 		}
 		recorder := httptest.NewRecorder()
-		router.Mux.ServeHTTP(recorder, signedRequest(t, http.MethodGet, "/me", username))
+		router.Mux.ServeHTTP(recorder, signedRequest(t, router, http.MethodGet, "/me", username))
 		if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"roles":[]`) {
 			t.Fatal(recorder.Body.String())
 		}

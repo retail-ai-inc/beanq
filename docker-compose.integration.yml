@@ -1,0 +1,33 @@
+# Dedicated, disposable dependencies; no development volumes or fixed host ports.
+services:
+  redis:
+    image: redis:6.2
+    ports:
+      - "127.0.0.1::6379"
+    environment:
+      BEANQ_REDIS_PASSWORD: ${BEANQ_REDIS_PASSWORD:?required}
+    command: ["sh", "-c", 'exec redis-server --requirepass "$$BEANQ_REDIS_PASSWORD"']
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$BEANQ_REDIS_PASSWORD" redis-cli ping']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  mongo:
+    image: mongo:8.0
+    ports:
+      - "127.0.0.1::27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${BEANQ_MONGO_ROOT_PASSWORD:?required}
+      MONGO_INITDB_DATABASE: beanq_logs
+      BEANQ_MONGO_PASSWORD: ${BEANQ_MONGO_PASSWORD:?required}
+    volumes:
+      - ./dbs/mongo/init.js:/docker-entrypoint-initdb.d/init.js:ro
+    tmpfs:
+      - /data/db
+      - /data/configdb
+    healthcheck:
+      test: ["CMD-SHELL", 'mongosh --quiet --username root --password "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval "db.adminCommand({ping:1})"']
+      interval: 3s
+      timeout: 5s
+      retries: 50

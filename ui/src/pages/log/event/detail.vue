@@ -2,22 +2,22 @@
   <div class="event-detail container-fluid">
     <div class="detail-header">
       <div>
-        <span class="detail-eyebrow">MESSAGE / EVENT</span>
-        <h5>Event details</h5>
-        <p>Inspect the complete message record and execution metadata.</p>
+        <span class="detail-eyebrow">{{ $t('ui.messageEventEyebrow') }}</span>
+        <h5>{{ $t('ui.eventDetails') }}</h5>
+        <p>{{ $t('ui.inspectTheCompleteMessageRecordAndExecutionMetadata') }}</p>
       </div>
       <GoBackButton />
     </div>
 
-    <section class="detail-card" aria-label="Event details">
+    <section class="detail-card" :aria-label="$t('ui.eventDetails')">
       <div v-if="Object.keys(detail).length === 0" class="detail-empty">
-        Loading event details...
+        {{ $t('ui.loadingEventDetails') }}
       </div>
       <div v-else class="detail-fields">
         <div v-for="(item, key) in detail" :key="key" class="detail-field" :class="{ 'detail-field-payload': key === 'Payload' }">
-          <div class="detail-label">{{ key }}</div>
+          <div class="detail-label">{{ $uiField(key) }}</div>
           <pre v-if="key === 'Payload'" class="payload-panel"><code>{{ formatPayload(item) }}</code></pre>
-          <div v-else class="detail-value">{{ item }}</div>
+          <div v-else class="detail-value">{{ ['Status', 'Mood Type', 'Log Type'].includes(key) ? $uiText(item) : item }}</div>
         </div>
       </div>
     </section>

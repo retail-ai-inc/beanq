@@ -14,17 +14,24 @@ import (
 
 func TestManagementUIComponentsRequireAuthentication(t *testing.T) {
 	assets := fstest.MapFS{
-		"ui/index.html":          &fstest.MapFile{Data: []byte("index")},
-		"ui/src/layout/main.vue": &fstest.MapFile{Data: []byte("main")},
-		"ui/src/pages/login.vue": &fstest.MapFile{Data: []byte("login")},
-		"ui/src/pages/home.vue":  &fstest.MapFile{Data: []byte("home")},
+		"ui/index.html":                           &fstest.MapFile{Data: []byte("index")},
+		"ui/src/layout/main.vue":                  &fstest.MapFile{Data: []byte("main")},
+		"ui/src/pages/login.vue":                  &fstest.MapFile{Data: []byte("login")},
+		"ui/src/pages/home.vue":                   &fstest.MapFile{Data: []byte("home")},
+		"ui/static/i18n.js":                       &fstest.MapFile{Data: []byte("i18n")},
+		"ui/static/locales/zh.json":               &fstest.MapFile{Data: []byte("{}")},
+		"ui/static/components/languageSelect.vue": &fstest.MapFile{Data: []byte("language select")},
 	}
 	now := time.Now()
-	router := testRouter(t, fs.FS(assets), map[string]time.Time{"/index.html": now, "/src/layout/main.vue": now, "/src/pages/login.vue": now, "/src/pages/home.vue": now}, "beanq", ui.Ui{})
+	metadata := make(map[string]time.Time, len(assets))
+	for name := range assets {
+		metadata[name[len("ui"):]] = now
+	}
+	router := testRouter(t, fs.FS(assets), metadata, "beanq", ui.Ui{})
 	for _, tc := range []struct {
 		path string
 		want int
-	}{{"/", 200}, {"/src/layout/main.vue", 200}, {"/src/pages/login.vue", 200}, {"/src/pages/home.vue", 401}} {
+	}{{"/", 200}, {"/src/layout/main.vue", 200}, {"/src/pages/login.vue", 200}, {"/src/pages/home.vue", 401}, {"/static/i18n.js", 200}, {"/static/locales/zh.json", 200}, {"/static/components/languageSelect.vue", 200}} {
 		t.Run(tc.path, func(t *testing.T) {
 			w := httptest.NewRecorder()
 			r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, tc.path, nil)

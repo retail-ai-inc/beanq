@@ -55,3 +55,22 @@ func TestSecurityConfigValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestUISecretsCanOnlyBeSuppliedByDeployment(t *testing.T) {
+	dir := t.TempDir()
+	writeConfig(t, dir, "env", `{"broker":"redis","redis":{"host":"localhost","port":"6379","password":""},"mongo":{"password":""},"ui":{"on":true,"jwtKey":"","root":{"username":"admin","password":""}}}`)
+	if _, err := LoadConfig(dir, "", ""); err == nil {
+		t.Fatal("UI started without deployment credentials")
+	}
+	t.Setenv("BEANQ_UI_JWT_KEY", strings.Repeat("k", 32))
+	t.Setenv("BEANQ_UI_ROOT_PASSWORD", "a-private-admin-password")
+	t.Setenv("BEANQ_REDIS_PASSWORD", "private-redis-password")
+	t.Setenv("BEANQ_MONGO_PASSWORD", "private-mongo-password")
+	cfg, err := LoadConfig(dir, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.UI.Host != "127.0.0.1" || cfg.UI.JwtKey != strings.Repeat("k", 32) || cfg.Redis.Password != "private-redis-password" || cfg.Mongo.Password != "private-mongo-password" {
+		t.Fatal("deployment overrides not applied")
+	}
+}

@@ -15,3 +15,9 @@
 .vscode
 .idea
 golangci-lint
+# Generated local deployment credentials
+.env
+
+# Local test coverage output
+/coverage.txt
+/coverage.unit.txt

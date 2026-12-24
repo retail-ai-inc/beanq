@@ -1,6 +1,6 @@
 <template>
   <nav class="main-header navbar navbar-expand">
-    <button type="button" class="sidebar-toggle" @click="expand" aria-label="Toggle sidebar" :aria-expanded="!data.isSide">
+    <button type="button" class="sidebar-toggle" @click="expand" :aria-label="$t('ui.toggleSidebar')" :aria-expanded="!data.isSide">
         <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" fill="currentColor" class="bi bi-list" viewBox="0 0 16 16" aria-hidden="true">
           <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z"/>
         </svg>
@@ -65,48 +65,35 @@ const props = defineProps({
 const data = reactive({
   nodes: [],
   activeNodeId: "",
-  isSide:false,
+  isSide:true,
 })
 const [lang,nav,langTag] = [ref(props.hlang),ref(props.nav),ref("en")];
 
-const [route,uroute,urouter,language] = [ref("/admin/home"),useRoute(),useRouter(),ref("English")];
+const [route,uroute,urouter,language] = [ref("/admin/home"),useRoute(),useRouter(),ref(Langs.find(item => item.flag === uiLocale()).label)];
 
 const emits = defineEmits(['action']);
 const action = function (obj){
 
-  i18n.global.locale.value = obj.flag;
+  setUILocale(obj.flag);
   emits("action",obj);
   language.value = obj.label;
-  Storage.SetItem("i18n",obj.flag);
+
 }
 
 function expand(){
 
   data.isSide = !data.isSide;
 
-  let ele = document.getElementById("sidebar-title");
-  ele.style.display = "none";
-  let sideWidth = "calc(15vw - 180px)";
-  if(!data.isSide){
-     sideWidth = "calc(15vw)";
-     ele.style.display = "block";
-  }
-  let sideBarDom = document.getElementsByClassName("main-sidebar")[0];
-  sideBarDom.style.width = sideWidth;
-
-  [
-      document.getElementsByClassName("content-wrapper")[0],
-      document.getElementsByClassName("main-header")[0]
-  ].forEach(dm=>{
-    dm.style.marginLeft = sideWidth;
-  })
+  const wrapper = document.querySelector(".wrapper");
+  wrapper.style.setProperty("--sidebar-width", data.isSide ? "64px" : "clamp(180px, 15vw, 260px)");
+  wrapper.style.setProperty("--sidebar-title-display", data.isSide ? "none" : "block");
 
 }
 
 const hasRoles = ref([]);
 onMounted(async () => {
 
-  langTag.value = await Storage.GetItem("i18n") || "en";
+  langTag.value = uiLocale();
   language.value = _.find(props.hlang,(v)=>{
     return v.flag === langTag.value;
   })?.label;
@@ -122,8 +109,6 @@ onMounted(async () => {
     hasRoles.value = [];
     console.warn("Unable to load session permissions", error);
   }
-
-  expand();
 
   route.value = uroute.path;
 })
@@ -141,7 +126,10 @@ watch(() => uroute.path, (newVal, oldVal) => {
 
 async function jump(uri,flag){
   if(flag === "Logout"){
-	try { await request.post("auth/logout"); } catch (_) {}
+	try { await request.post("auth/logout"); } catch (_) {
+      window.alert(uiT("errors.logoutFailed"));
+      return;
+    }
     Storage.Clear();
     urouter.replace("/login");
   }else{
@@ -164,7 +152,7 @@ const {nodes, activeNodeId} = toRefs(data);
   gap: 12px;
   min-height: var(--main-header-height, 60px);
   box-sizing: border-box;
-  margin-left: 15vw;
+  margin-left: var(--sidebar-width, 64px);
   padding: 10px 20px;
   background: #1e293b;
   border-bottom: 1px solid #334155;

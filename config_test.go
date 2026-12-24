@@ -331,6 +331,11 @@ func TestBeanqConfigSafeJSONMarshalsConfig(t *testing.T) {
 
 func writeConfig(t *testing.T, dir, name, data string) {
 	t.Helper()
+	// File-based fixtures must not inherit credentials exported by Make or a deployment.
+	// Tests of environment overrides set their values after creating the fixture.
+	for _, name := range []string{"BEANQ_UI_JWT_KEY", "BEANQ_UI_ROOT_USERNAME", "BEANQ_UI_ROOT_PASSWORD", "BEANQ_UI_HOST", "BEANQ_REDIS_PASSWORD", "BEANQ_MONGO_USERNAME", "BEANQ_MONGO_PASSWORD"} {
+		t.Setenv(name, "")
+	}
 	if err := os.WriteFile(filepath.Join(dir, name+".json"), []byte(data), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}

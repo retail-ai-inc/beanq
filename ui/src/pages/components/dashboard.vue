@@ -5,7 +5,7 @@
         <h3>
           <router-link to="/admin/queue" class="nav-link text-muted link-color" >{{queue_total}}</router-link>
         </h3>
-        <h5 class="my-auto">Queue Total</h5>
+        <h5 class="my-auto">{{ $t('ui.queueTotal') }}</h5>
       </div>
       <div class="small-box">
         <QueueTotalIcon />
@@ -16,7 +16,7 @@
         <h3>
           <router-link to="/admin/redis" class="nav-link text-muted link-color">{{num_cpu}}</router-link>
         </h3>
-        <h5 class="my-auto">CPU Total</h5>
+        <h5 class="my-auto">{{ $t('ui.cpuTotal234') }}</h5>
       </div>
       <div class="small-box">
         <CpuTotalIcon />
@@ -27,7 +27,7 @@
         <h3>
           <router-link to="log/event?status=failed" class="nav-link text-muted link-color">{{fail_count}}</router-link>
         </h3>
-        <h5 class="my-auto">Fail Total</h5>
+        <h5 class="my-auto">{{ $t('ui.failTotal') }}</h5>
       </div>
       <div class="small-box">
         <FailTotalIcon />
@@ -38,7 +38,7 @@
         <h3>
           <router-link to="log/event?status=success" class="nav-link text-muted link-color">{{success_count}}</router-link>
         </h3>
-        <h5 class="my-auto">Success Total</h5>
+        <h5 class="my-auto">{{ $t('ui.successTotal') }}</h5>
       </div>
       <div class="small-box">
         <SuccessTotalIcon />
@@ -49,7 +49,7 @@
         <h3>
           <router-link to="db-size" class="nav-link text-muted link-color">{{db_size}}</router-link>
         </h3>
-        <h5 class="my-auto">DB Size</h5>
+        <h5 class="my-auto">{{ $t('ui.dbSize') }}</h5>
       </div>
       <div class="small-box">
         <TotalIcon />

@@ -2,126 +2,126 @@
   <div class="redis container-fluid">
     <header class="redis-page-header">
       <div>
-        <h5>Redis Overview</h5>
-        <p>Inspect resource usage, server information and runtime activity.</p>
+        <h5>{{ $t('ui.redisOverview') }}</h5>
+        <p>{{ $t('ui.inspectResourceUsageServerInformationAndRuntimeActivity') }}</p>
       </div>
-      <span class="page-context">Infrastructure / Redis</span>
+      <span class="page-context">{{ $t('ui.infrastructureRedis') }}</span>
     </header>
 
-    <section class="redis-summary" aria-label="Redis key metrics">
+    <section class="redis-summary" :aria-label="$t('ui.redisKeyMetrics')">
       <dl class="summary-metrics">
         <div class="summary-metric">
-          <dt>Used memory</dt>
+          <dt>{{ $t('ui.usedMemory') }}</dt>
           <dd>{{ info.used_memory_human ?? '—' }}</dd>
         </div>
         <div class="summary-metric">
-          <dt>Connected clients</dt>
+          <dt>{{ $t('ui.connectedClients') }}</dt>
           <dd>{{ clients.connected_clients ?? '—' }}</dd>
         </div>
         <div class="summary-metric">
-          <dt>Operations / sec</dt>
+          <dt>{{ $t('ui.operationsSec') }}</dt>
           <dd>{{ stats.instantaneous_ops_per_sec ?? '—' }}</dd>
         </div>
         <div class="summary-metric">
-          <dt>Redis version</dt>
+          <dt>{{ $t('ui.redisVersion') }}</dt>
           <dd>{{ info.redis_version ?? '—' }}</dd>
         </div>
       </dl>
     </section>
 
     <div class="section-heading">
-      <h6>Resources &amp; server</h6>
-      <span>CPU, memory and server details</span>
+      <h6>{{ $t('ui.resources') }} &amp; {{ $t('ui.server') }}</h6>
+      <span>{{ $t('ui.cpuMemoryAndServerDetails') }}</span>
     </div>
     <div class="resource-grid">
       <section class="metric-panel cpu-panel">
         <header class="panel-heading">
-          <h6>CPU</h6>
-          <p>System and user CPU time</p>
+          <h6>{{ $t('ui.cpu') }}</h6>
+          <p>{{ $t('ui.systemAndUserCPUTime') }}</p>
         </header>
         <dl class="metric-list">
           <div class="metric-row">
-            <dt>used_cpu_sys</dt>
+            <dt>{{ $t('ui.usedCpuSys') }}</dt>
             <dd>{{info.used_cpu_sys}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_cpu_sys_children</dt>
+            <dt>{{ $t('ui.usedCpuSysChildren') }}</dt>
             <dd>{{info.used_cpu_sys_children}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_cpu_user</dt>
+            <dt>{{ $t('ui.usedCpuUser') }}</dt>
             <dd>{{info.used_cpu_user}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_cpu_user_children</dt>
+            <dt>{{ $t('ui.usedCpuUserChildren') }}</dt>
             <dd>{{info.used_cpu_user_children}}</dd>
           </div>
         </dl>
       </section>
       <section class="metric-panel memory-panel">
         <header class="panel-heading">
-          <h6>Memory</h6>
-          <p>Allocation, usage and fragmentation</p>
+          <h6>{{ $t('ui.memory') }}</h6>
+          <p>{{ $t('ui.allocationUsageAndFragmentation') }}</p>
         </header>
         <dl class="metric-list">
           <div class="metric-row">
-            <dt>mem_fragmentation_ratio(%)</dt>
+            <dt>{{ $t('ui.memFragmentationRatio') }}</dt>
             <dd>{{info.mem_fragmentation_ratio}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_memory(Byte)</dt>
+            <dt>{{ $t('ui.usedMemoryByte') }}</dt>
             <dd>{{info.used_memory}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_memory_dataset_perc</dt>
+            <dt>{{ $t('ui.usedMemoryDatasetPerc') }}</dt>
             <dd>{{info.used_memory_dataset_perc}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_memory_human</dt>
+            <dt>{{ $t('ui.usedMemoryHuman') }}</dt>
             <dd>{{info.used_memory_human}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_memory_peak(Byte)</dt>
+            <dt>{{ $t('ui.usedMemoryPeakByte') }}</dt>
             <dd>{{info.used_memory_peak}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_memory_peak_human</dt>
+            <dt>{{ $t('ui.usedMemoryPeakHuman') }}</dt>
             <dd>{{info.used_memory_peak_human}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_memory_peak_perc</dt>
+            <dt>{{ $t('ui.usedMemoryPeakPerc') }}</dt>
             <dd>{{info.used_memory_peak_perc}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_memory_rss(Byte)</dt>
+            <dt>{{ $t('ui.usedMemoryRssByte') }}</dt>
             <dd>{{info.used_memory_rss}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_memory_rss_human</dt>
+            <dt>{{ $t('ui.usedMemoryRssHuman') }}</dt>
             <dd>{{info.used_memory_rss_human}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_memory_lua(Byte)</dt>
+            <dt>{{ $t('ui.usedMemoryLuaByte') }}</dt>
             <dd>{{info.used_memory_lua}}</dd>
           </div>
           <div class="metric-row">
-            <dt>used_memory_lua_human</dt>
+            <dt>{{ $t('ui.usedMemoryLuaHuman') }}</dt>
             <dd>{{info.used_memory_lua_human}}</dd>
           </div>
         </dl>
       </section>
       <section class="metric-panel server-panel">
         <header class="panel-heading">
-          <h6>Server</h6>
-          <p>Version and build information</p>
+          <h6>{{ $t('ui.server') }}</h6>
+          <p>{{ $t('ui.versionAndBuildInformation') }}</p>
         </header>
         <dl class="metric-list">
           <div class="metric-row">
-            <dt>redis_build_id</dt>
+            <dt>{{ $t('ui.redisBuildId') }}</dt>
             <dd>{{info.redis_build_id}}</dd>
           </div>
           <div class="metric-row">
-            <dt>redis_version</dt>
+            <dt>{{ $t('ui.redisVersion') }}</dt>
             <dd>{{info.redis_version}}</dd>
           </div>
         </dl>
@@ -129,8 +129,8 @@
     </div>
 
     <div class="section-heading activity-heading">
-      <h6>Runtime activity</h6>
-      <span>Commands, key space, clients and statistics</span>
+      <h6>{{ $t('ui.runtimeActivity') }}</h6>
+      <span>{{ $t('ui.commandsKeySpaceClientsAndStatistics') }}</span>
     </div>
     <div class="redis-details">
       <div class="detail-stack">

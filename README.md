@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[![Go Version](https://img.shields.io/badge/go-1.26.x-blue.svg)](https://golang.org/)
+[![Go Version](https://img.shields.io/badge/go-1.27.5-blue.svg)](https://golang.org/)
 [![Lint](https://github.com/retail-ai-inc/beanq/actions/workflows/lint.yml/badge.svg)](https://github.com/retail-ai-inc/beanq/actions/workflows/lint.yml)
 [![Code Vulnerability Scan](https://github.com/retail-ai-inc/beanq/actions/workflows/govulncheck.yml/badge.svg)](https://github.com/retail-ai-inc/beanq/actions/workflows/govulncheck.yml)
 [![Dependabot Updates](https://github.com/retail-ai-inc/beanq/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/retail-ai-inc/beanq/actions/workflows/dependabot/dependabot-updates)
@@ -77,7 +77,7 @@ graph TB
 ### Prerequisites
 
 - Docker & Docker Compose
-- Go 1.26.x or higher
+- Go 1.27.5 or a newer patched release
 - Redis 6.2+
 - MongoDB 8.0+
 
@@ -91,6 +91,9 @@ cd beanq
 ### 2. Start Dependencies
 
 ```bash
+# Generate private credentials once; existing .env files are never overwritten
+go run ./examples/setup
+
 # Start Redis and MongoDB
 make deps-up
 
@@ -98,10 +101,7 @@ make deps-up
 make deps-ps
 ```
 
-Local dependency defaults:
-- Redis: `localhost:6379`, password `secret`
-- MongoDB root user: `root` / `root`
-- MongoDB app user: `beanq` / `secret`, database `beanq_logs`
+Redis and MongoDB bind to loopback only. Their passwords are generated independently in the private, ignored `.env` file. MongoDB uses the application user `beanq` and database `beanq_logs`. Make loads `.env` automatically; when running `go run` directly, export its variables first with `set -a; . ./.env; set +a`. Existing database volumes retain their old credentials: rotate them explicitly before switching environment values.
 
 ### 3. Launch UI dashboard
 
@@ -111,8 +111,7 @@ make ui
 ```
 
 Access at: `http://localhost:9090`
-- Default username: `rai`
-- Default password: `mysecretpass`
+Use the username in `BEANQ_UI_ROOT_USERNAME` and the generated password in `BEANQ_UI_ROOT_PASSWORD` in your private `.env` file. There is no shared default password. The UI binds to `127.0.0.1` unless `BEANQ_UI_HOST` is explicitly set. See [security upgrade notes](SECURITY.md) before upgrading an existing installation.
 
 ### 4. Run Examples
 
@@ -518,7 +517,7 @@ _, err := consumer.BQ().
     "host": "127.0.0.1",
     "port": "6379",
     "username": "",
-    "password": "secret",
+    "password": "",
     "database": 0,
     "prefix": "beanq_",
     "maxLen": 2000,
@@ -552,7 +551,7 @@ _, err := consumer.BQ().
   "mongo": {
     "database": "beanq_logs",
     "username": "beanq",
-    "password": "secret",
+    "password": "",
     "host": "127.0.0.1",
     "port": "27017",
     "connectTimeout": "10s",
@@ -833,14 +832,17 @@ Reference: [Redis Persistence](https://redis.io/docs/latest/operate/oss_and_stac
 # Fast unit tests, no Docker required
 make test-unit
 
-# integration tests, starts Redis and MongoDB through Docker Compose
+# UI translation coverage and component checks (Node.js 18 or newer)
+make test-ui
+
+# Full integration suite with disposable Redis/MongoDB containers and random ports
 make test-integration
 
 # Default full local test path
 make test
 
-# Run a specific test suite
-go test -v ./... -run TestNormalQueue
+# Run selected integration tests with the same isolated dependencies
+sh scripts/test-integration.sh -run TestPasswordMigrationAndSessionRevocationIntegration
 
 # View coverage report
 go tool cover -func=coverage.txt

@@ -6,6 +6,7 @@ import (
 
 	"github.com/retail-ai-inc/beanq/v4/helper/bmongo"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/client/identity"
+	domain "github.com/retail-ai-inc/beanq/v4/internal/routers/domain/identity"
 )
 
 type loginGateway struct{ *bmongo.BMongo }
@@ -19,7 +20,7 @@ func NewLoginGateway(db *bmongo.BMongo) identity.LoginGateway {
 
 var errAccountMissing = errors.New("account not found")
 
-func (g loginGateway) CheckUser(ctx context.Context, name, password string) ([]int, error) {
+func (g loginGateway) CheckUser(ctx context.Context, name, password string) (*domain.Principal, error) {
 	u, err := g.BMongo.CheckUser(ctx, name, password)
 	if err != nil {
 		return nil, err
@@ -27,16 +28,20 @@ func (g loginGateway) CheckUser(ctx context.Context, name, password string) ([]i
 	if u == nil {
 		return nil, errAccountMissing
 	}
-	return u.Roles, nil
+	return loginPrincipal(u), nil
 }
 
-func (g loginGateway) CheckGoogleUser(ctx context.Context, email string) error {
-	u, err := g.BMongo.CheckGoogleUser(ctx, email)
+func (g loginGateway) CheckGoogleUser(ctx context.Context, email, providerID string) (*domain.Principal, error) {
+	u, err := g.BMongo.CheckGoogleUser(ctx, email, providerID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if u == nil {
-		return errAccountMissing
+		return nil, errAccountMissing
 	}
-	return nil
+	return loginPrincipal(u), nil
+}
+
+func loginPrincipal(u *bmongo.User) *domain.Principal {
+	return &domain.Principal{Username: u.Account, AccountID: u.ID.Hex(), RoleID: u.RoleId, CredentialVersion: u.CredentialVersion, Permissions: u.Roles}
 }

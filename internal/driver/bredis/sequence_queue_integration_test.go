@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -408,6 +409,20 @@ func newSequenceQueueIntegrationClient(t *testing.T, ctx context.Context) (redis
 	var config sequenceQueueIntegrationConfig
 	if err := json.Unmarshal(data, &config); err != nil {
 		t.Fatalf("decode %s: %v", configPath, err)
+	}
+	for name, target := range map[string]*string{
+		"BEANQ_REDIS_HOST": &config.Redis.Host, "BEANQ_REDIS_PORT": &config.Redis.Port, "BEANQ_REDIS_PASSWORD": &config.Redis.Password,
+	} {
+		if value, ok := os.LookupEnv(name); ok {
+			*target = value
+		}
+	}
+	if address := os.Getenv("BEANQ_TEST_REDIS_ADDR"); address != "" {
+		host, port, err := net.SplitHostPort(address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		config.Redis.Host, config.Redis.Port = host, port
 	}
 	if config.Redis.IsCluster {
 		t.Fatal("sequence queue integration test currently requires env.testing.json redis.isCluster=false")

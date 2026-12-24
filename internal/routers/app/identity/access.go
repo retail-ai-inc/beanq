@@ -8,7 +8,7 @@ import (
 )
 
 type Accounts interface {
-	RoleID(context.Context, string) (string, error)
+	Account(context.Context, string) (*domain.Principal, error)
 	Permissions(context.Context, string) ([]int, error)
 }
 
@@ -34,18 +34,20 @@ func Authorize(ctx context.Context, store Accounts, username, root string, requi
 	if store == nil {
 		return nil, ErrStorage
 	}
-	role, err := store.RoleID(ctx, username)
+	account, err := store.Account(ctx, username)
 	if errors.Is(err, ErrInactive) {
 		return nil, ErrInactive
 	}
 	if err != nil {
 		return nil, ErrAccount
 	}
-	actor.RoleID = role
+	actor.RoleID = account.RoleID
+	actor.AccountID = account.AccountID
+	actor.CredentialVersion = account.CredentialVersion
 	if required == nil {
 		return actor, nil
 	}
-	actor.Permissions, err = store.Permissions(ctx, role)
+	actor.Permissions, err = store.Permissions(ctx, actor.RoleID)
 	if errors.Is(err, ErrMissingRole) {
 		return nil, ErrMissingRole
 	}

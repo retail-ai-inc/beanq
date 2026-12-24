@@ -1,7 +1,10 @@
+-include .env
+export BEANQ_UI_JWT_KEY BEANQ_UI_ROOT_USERNAME BEANQ_UI_ROOT_PASSWORD BEANQ_UI_HOST BEANQ_REDIS_PASSWORD BEANQ_MONGO_USERNAME BEANQ_MONGO_PASSWORD BEANQ_MONGO_ROOT_PASSWORD
+
 GOPATH=$(shell go env GOPATH)
 COMPOSE_WAIT_TIMEOUT ?= 240
 
-.PHONY: test test-unit test-integration
+.PHONY: test test-unit test-integration test-ui
 
 test: test-integration
 
@@ -9,9 +12,12 @@ test-unit:
 	@echo "start unit tests"
 	go test -race -coverprofile=coverage.unit.txt ./...
 
-test-integration: deps-reset
-	@echo "start integration tests"
-	go test -race -tags=integration -coverprofile=coverage.txt ./...
+test-ui:
+	node --test tests/ui-i18n.test.cjs
+
+test-integration:
+	@echo "start isolated integration tests"
+	COMPOSE_WAIT_TIMEOUT=$(COMPOSE_WAIT_TIMEOUT) sh ./scripts/test-integration.sh
 
 .PHONY: deps-up deps-down deps-reset deps-ps deps-logs deps-wait clean-docker-compose clean-test
 

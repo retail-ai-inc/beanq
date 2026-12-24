@@ -5,14 +5,14 @@
         <table class="table table-striped" style="table-layout: fixed">
             <thead>
                 <tr>
-                    <th scope="col" style="width:8%">Id</th>
-                    <th scope="col" style="width:8%">TTL(s)</th>
-                    <th scope="col" style="width:10%">RegisteredAt</th>
-                    <th scope="col" style="width:8%">ProcessingTime</th>
-                    <th scope="col" style="width:6%">Channel</th>
-                    <th scope="col" style="width:10%">Topic</th>
-                    <th scope="col" style="width:35%">Payload</th>
-                    <th scope="col" style="width:6%">Action</th>
+                    <th scope="col" style="width:8%">{{ $t('ui.id') }}</th>
+                    <th scope="col" style="width:8%">{{ $t('ui.ttlS') }}</th>
+                    <th scope="col" style="width:10%">{{ $t('ui.registeredat') }}</th>
+                    <th scope="col" style="width:8%">{{ $t('ui.processingtime') }}</th>
+                    <th scope="col" style="width:6%">{{ $t('channel') }}</th>
+                    <th scope="col" style="width:10%">{{ $t('ui.topic') }}</th>
+                    <th scope="col" style="width:35%">{{ $t('ui.payload') }}</th>
+                    <th scope="col" style="width:6%">{{ $t('ui.action') }}</th>
                 </tr>
             </thead>
             <tbody class="table-body">
@@ -27,15 +27,15 @@
                     <td>{{item.topic}}</td>
                     <td>{{item.payload}}</td>
                     <td>
-                      <div class="btn-group" role="group" aria-label="Button group with nested dropdown">
+                      <div class="btn-group" role="group" :aria-label="$t('ui.buttonGroupWithNestedDropdown')">
                         <div class="btn-group" role="group">
                           <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                            Actions
+                            {{ $t('ui.actions') }}
                           </button>
                           <ul class="dropdown-menu">
-                            <li v-if="canDeleteLogs()"><a class="dropdown-item" @click="options('delete',item.key)">Delete</a></li>
-                            <li v-if="canRetryLogs()"><a class="dropdown-item" @click="options('retry',item.key)">Retry</a></li>
-                            <li><a class="dropdown-item" @click="options('archive',item.key)">Archive</a></li>
+                            <li v-if="canDeleteLogs()"><a class="dropdown-item" @click="options('delete',item.key)">{{ $t('delete') }}</a></li>
+                            <li v-if="canRetryLogs()"><a class="dropdown-item" @click="options('retry',item.key)">{{ $t('retry') }}</a></li>
+                            <li><a class="dropdown-item" @click="options('archive',item.key)">{{ $t('ui.archive') }}</a></li>
                           </ul>
                         </div>
                       </div>

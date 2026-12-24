@@ -29,9 +29,7 @@
           <div class="card-body">
             <div class="row">
               <router-view v-slot="{Component}">
-                <transition name="fade" mode="out-in">
-                  <component :is="Component"/>
-                </transition>
+                <component :is="Component"/>
               </router-view>
             </div>
           </div>
@@ -44,29 +42,23 @@
 
 <script setup>
 import {useRoute} from 'vueRouter';
-import {ref, watch, onMounted} from "vue";
-
-const route = ref('/');
-
+import {computed} from 'vue';
 const useR = useRoute();
-let fullPath = useR.path;
-fullPath = fullPath.replace("/", "");
-fullPath = fullPath.slice(0, 1).toUpperCase() + fullPath.slice(1).toLowerCase();
-
-onMounted(() => {
-  route.value = fullPath;
-})
-watch(() => useR.path, (newVal, oldVal) => {
-  let newV = newVal.replace("/", "");
-  newV = newV.slice(0, 1).toUpperCase() + newV.slice(1).toLowerCase();
-  route.value = newV;
-})
+const route = computed(() => {
+  const nodes = Nav.flatMap(item => [item, ...(item.children || [])]);
+  const match = nodes.find(item => item.to === useR.path);
+  if (match) return uiT(match.mark);
+  if (useR.path.startsWith('/admin/queue/detail/')) return uiT('ui.queues') + ' / ' + uiT('ui.detail');
+  if (useR.path.startsWith('/admin/log/dlq/detail/')) return uiT('dlqLog') + ' / ' + uiT('ui.detail');
+  if (useR.path.startsWith('/admin/log/detail/')) return uiT('evengLog') + ' / ' + uiT('ui.detail');
+  return uiT('labels.administration');
+});
 </script>
 
 <style scoped>
 
 .content-wrapper {
-  margin-left: 15vw;
+  margin-left: var(--sidebar-width, 64px);
   transition: margin-left .3s ease-in-out;
   height: 100%;
   background-color: #f4f6f9;

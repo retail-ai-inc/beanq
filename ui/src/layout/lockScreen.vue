@@ -1,12 +1,13 @@
 <template>
   <main class="idle-lock" role="dialog" aria-modal="true" aria-labelledby="lock-title">
     <form class="lock-card" @submit.prevent="unlock">
+      <LanguageSelect />
       <h1 id="lock-title">{{ $t("screenLocked") }}</h1>
       <p>{{ $t("screenLockHint") }}</p>
       <label for="unlock-password">{{ $t("lockPassword") }}</label>
       <input ref="input" id="unlock-password" v-model="password" type="password"
         autocomplete="current-password" required :disabled="busy" />
-      <p v-if="error" class="lock-error" role="alert">{{ error }}</p>
+      <p v-if="error" class="lock-error" role="alert">{{ $uiError(error) }}</p>
       <button class="btn btn-primary" type="submit" :disabled="busy || !password">{{ $t("unlockScreen") }}</button>
       <button class="btn btn-outline-secondary" type="button" :disabled="busy" @click="logout">{{ $t("logOut") }}</button>
       <p class="lock-help">{{ $t("screenLockLoginHint") }}</p>
@@ -16,7 +17,7 @@
 
 <script setup>
 import {ref,onMounted} from "vue";
-import i18n from "i18n";
+import LanguageSelect from "../../static/components/languageSelect.vue";
 const password = ref("");
 const error = ref("");
 const busy = ref(false);
@@ -32,14 +33,18 @@ async function unlock() {
     IdleLock.Reset();
   } catch (failure) {
     password.value = "";
-    error.value = i18n.global.t(failure.response?.status === 403 ? "lockIncorrectPassword" : "lockVerificationFailed");
+    error.value = failure.response?.status === 403 ? "lockIncorrectPassword" : "lockVerificationFailed";
   } finally {
     busy.value = false;
   }
 }
 async function logout() {
   busy.value = true;
-  try { await request.post("auth/logout"); } catch (_) {}
+  try { await request.post("auth/logout"); } catch (_) {
+    error.value = "errors.logoutFailed";
+    busy.value = false;
+    return;
+  }
   Storage.Clear();
   IdleLock.Stop();
   window.location.replace(uiURL("#/login").href);

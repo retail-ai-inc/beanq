@@ -2,10 +2,10 @@
   <div class="container-fluid event-content">
     <header class="event-page-header">
         <div>
-          <h5>Dead Letter Logs</h5>
-          <p>Inspect dead letters, review payloads and manage failed messages.</p>
+          <h5>{{ $t('ui.deadLetterLogs') }}</h5>
+          <p>{{ $t('ui.inspectDeadLettersReviewPayloadsAndManageFailedMessages') }}</p>
         </div>
-        <span class="page-context">Message / Dead Letter</span>
+        <span class="page-context">{{ $t('ui.messageDeadLetter') }}</span>
       </header>
     <div class="dlq">
       <Search :form="form" @search="search"/>
@@ -14,18 +14,18 @@
       <div v-else>
         <NoMessage v-if="logs.length <= 0" class="log-empty-state"/>
         <div v-else>
-          <section class="event-results" aria-label="Dead letters records">
+          <section class="event-results" :aria-label="$t('ui.deadLettersRecords')">
           <div class="log-toolbar">
             <div class="results-heading">
-              <h6>Dead letters</h6>
-              <span>{{ logs.length }} on this page</span>
+              <h6>{{ $t('ui.deadLetters') }}</h6>
+              <span>{{ $t('ui.valueOnThisPage', { value0: logs.length }) }}</span>
             </div>
             <Pagination :page="page" :total="total" :cursor="cursor" @changePage="changePage"/>
-            <select class="form-select form-select-sm page-size-select" aria-label="Records per page"  @change="changeItem">
-              <option :selected="pageSize===10" value="10">10 / page</option>
-              <option value="20"  :selected="pageSize === 20" >20 / page</option>
-              <option value="50" :selected="pageSize===50">50 / page</option>
-              <option value="100" :selected="pageSize===100">100 / page</option>
+            <select class="form-select form-select-sm page-size-select" :aria-label="$t('ui.recordsPerPage')"  @change="changeItem">
+              <option :selected="pageSize===10" value="10">{{ $t('ui.10Page') }}</option>
+              <option value="20"  :selected="pageSize === 20" >{{ $t('ui.20Page') }}</option>
+              <option value="50" :selected="pageSize===50">{{ $t('ui.50Page') }}</option>
+              <option value="100" :selected="pageSize===100">{{ $t('ui.100Page') }}</option>
             </select>
           </div>
 
@@ -34,13 +34,13 @@
             <thead>
             <tr>
               <th scope="col">#</th>
-              <th scope="col">Message Id</th>
-              <th scope="col">Channel</th>
-              <th scope="col">Topic</th>
-              <th scope="col">Mood Type</th>
-              <th scope="col">Add Time</th>
-              <th scope="col">Payload</th>
-              <th scope="col">Action</th>
+              <th scope="col">{{ $t('ui.messageID') }}</th>
+              <th scope="col">{{ $t('channel') }}</th>
+              <th scope="col">{{ $t('ui.topic') }}</th>
+              <th scope="col">{{ $t('ui.moodType') }}</th>
+              <th scope="col">{{ $t('ui.addTime') }}</th>
+              <th scope="col">{{ $t('ui.payload') }}</th>
+              <th scope="col">{{ $t('ui.action') }}</th>
             </tr>
             </thead>
             <tbody>
@@ -53,7 +53,7 @@
               </th>
               <td>{{item.channel}}</td>
               <td><div @click="filter(item.topic)" class="topic-filter" style="cursor: copy">{{item.topic}}</div></td>
-              <td><span class="type-badge">{{item.moodType}}</span></td>
+              <td><span class="type-badge">{{ $uiText(item.moodType) }}</span></td>
               <td>
                 <TimeToolTips :past-time="item.addTime"/>
               </td>
@@ -73,11 +73,11 @@
 
           <div class="log-toolbar log-toolbar-footer">
             <Pagination :page="page" :total="total" :cursor="cursor" @changePage="changePage"/>
-            <select class="form-select form-select-sm page-size-select" aria-label="Records per page"  @change="changeItem">
-              <option :selected="pageSize===10" value="10">10 / page</option>
-              <option value="20"  :selected="pageSize === 20" >20 / page</option>
-              <option value="50" :selected="pageSize===50">50 / page</option>
-              <option value="100" :selected="pageSize===100">100 / page</option>
+            <select class="form-select form-select-sm page-size-select" :aria-label="$t('ui.recordsPerPage')"  @change="changeItem">
+              <option :selected="pageSize===10" value="10">{{ $t('ui.10Page') }}</option>
+              <option value="20"  :selected="pageSize === 20" >{{ $t('ui.20Page') }}</option>
+              <option value="50" :selected="pageSize===50">{{ $t('ui.50Page') }}</option>
+              <option value="100" :selected="pageSize===100">{{ $t('ui.100Page') }}</option>
             </select>
           </div>
           </section>
@@ -91,7 +91,7 @@
         {{$t("sureRetry")}}
       </template>
     </Action>
-    <Action :label="deleteLabel" :id="showDeleteModal" :data-id="dataId" :warning="$t('retryWarningHtml')" :info="$t('retryInfoHtml')" @action="deleteInfo">
+    <Action :label="deleteLabel" :id="showDeleteModal" :data-id="dataId" :warning="$t('deleteRoleWarningHtml')" :info="$t('deleteRoleInfoHtml')" @action="deleteInfo">
       <template #title="{title}">
         {{$t("sureDelete")}}
       </template>
@@ -215,7 +215,7 @@ function retryModal(item){
 async function retryInfo(){
   retryModal.value.hide();
   if(dataId.value === ""){
-    toastRef.value.show("Missing Id");
+    toastRef.value.show("errors.missingId");
     return;
   }
   try{
@@ -227,7 +227,7 @@ async function retryInfo(){
       loginModal.value.error(err);
       return;
     }
-    toastRef.value.show(err?.response?.data?.msg);
+    toastRef.value.show(err);
   }
 }
 
@@ -244,7 +244,7 @@ function deleteModal(item){
 async function deleteInfo(){
   deleteModal.value.hide();
   if(deleteId.value === ""){
-    toastRef.value.show("Missing Id");
+    toastRef.value.show("errors.missingId");
     return;
   }
   try {
@@ -256,7 +256,7 @@ async function deleteInfo(){
       loginModal.value.error(err);
       return;
     }
-    toastRef.value.show(err.error);
+    toastRef.value.show(err);
   }
 }
 

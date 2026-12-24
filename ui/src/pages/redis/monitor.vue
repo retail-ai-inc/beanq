@@ -2,21 +2,21 @@
   <div class="redis-monitor container-fluid">
     <header class="monitor-page-header">
       <div>
-        <h5>Redis Monitor</h5>
-        <p>Inspect Redis commands as they arrive from the monitor stream.</p>
+        <h5>{{ $t('ui.redisMonitor') }}</h5>
+        <p>{{ $t('ui.inspectRedisCommandsAsTheyArriveFromTheMonitor') }}</p>
       </div>
-      <span class="page-context">Infrastructure / Monitor</span>
+      <span class="page-context">{{ $t('ui.infrastructureMonitor') }}</span>
     </header>
 
     <section class="monitor-panel" aria-labelledby="monitor-title">
       <header class="monitor-panel-header">
         <div>
-          <h6 id="monitor-title">Command stream</h6>
-          <p>Raw command output in arrival order</p>
+          <h6 id="monitor-title">{{ $t('ui.commandStream') }}</h6>
+          <p>{{ $t('ui.rawCommandOutputInArrivalOrder') }}</p>
         </div>
-        <span class="command-count">{{ commands.length }} <span>received</span></span>
+        <span class="command-count">{{ commands.length }} <span>{{ $t('ui.received') }}</span></span>
       </header>
-      <ul class="monitor-output" id="monitor" tabindex="0" aria-label="Redis monitor output">
+      <ul class="monitor-output" id="monitor" tabindex="0" :aria-label="$t('ui.redisMonitorOutput')">
         <li v-if="commands.length === 0" class="monitor-empty">
           <span class="empty-icon" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -24,14 +24,14 @@
               <rect x="2" y="3" width="20" height="18" rx="3"/>
             </svg>
           </span>
-          <span class="empty-title">Waiting for monitor output</span>
-          <span class="empty-description">Commands will appear here as they are received.</span>
+          <span class="empty-title">{{ $t('ui.waitingForMonitorOutput') }}</span>
+          <span class="empty-description">{{ $t('ui.commandsWillAppearHereAsTheyAreReceived') }}</span>
         </li>
         <li v-for="(v,k) in commands " :key="k" class="command-row"><code class="command-text">{{v}}</code></li>
       </ul>
       <footer class="monitor-panel-footer">
-        <span>Command output</span>
-        <span>Auto-scrolls as commands arrive</span>
+        <span>{{ $t('ui.commandOutput') }}</span>
+        <span>{{ $t('ui.autoScrollsAsCommandsArrive') }}</span>
       </footer>
     </section>
     <LoginModal :id="loginId" ref="loginModal"/>

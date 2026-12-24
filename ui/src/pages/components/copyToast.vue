@@ -3,7 +3,7 @@
     <div  :id="id" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
       <div class="toast-body" style="padding: 0 !important;word-wrap:normal">
         <div class="alert alert-success" role="alert" style="margin: 0 !important;">
-          Copy to clipboard!
+          {{ $t('ui.copyToClipboard') }}
         </div>
       </div>
     </div>

@@ -2,19 +2,19 @@
   <div class="tenant">
     <header class="tenant-page-header">
       <div>
-        <h5>Tenants</h5>
-        <p>Manage tenant identities and their MongoDB and Redis connections.</p>
+        <h5>{{ $t('ui.tenants') }}</h5>
+        <p>{{ $t('ui.manageTenantIdentitiesAndTheirMongoDBAndRedisConnections') }}</p>
       </div>
-      <span class="page-context">Administration / Tenants</span>
+      <span class="page-context">{{ $t('ui.administrationTenants') }}</span>
     </header>
     <div class="tenant-layout">
       <div class="tenant-sidebar">
         <div class="tenant-list-heading">
           <div>
-            <h6>Tenant directory</h6>
-            <span>{{ tenants.length }} loaded</span>
+            <h6>{{ $t('ui.tenantDirectory') }}</h6>
+            <span>{{ $t('ui.valueLoaded', { value0: tenants.length }) }}</span>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" @click="addTenant">Add Tenant</button>
+          <button type="button" class="btn btn-primary btn-sm" @click="addTenant">{{ $t('ui.addTenant') }}</button>
         </div>
         <ul class="list-group list-group-flush tenant-list">
           <li class="list-group-item d-flex flex-row justify-content-between align-items-center tenant-list-item"
@@ -26,7 +26,7 @@
                style="padding:.245rem .45rem;"
                data-bs-toggle="tooltip"
                data-bs-placement="top"
-               data-bs-title="Delete"
+               :data-bs-title="$t('delete')"
                ref="deleteRef">
               <div class="icon-button" style="width: 1.125rem;height: 1.425rem;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
@@ -44,14 +44,14 @@
           <div class="col">
             <section class="tenant-panel">
               <header class="panel-heading">
-                <h6>Basic</h6>
-                <p>Tenant identification</p>
+                <h6>{{ $t('ui.basic') }}</h6>
+                <p>{{ $t('ui.tenantIdentification') }}</p>
               </header>
               <div class="panel-body">
             <div class="tenant-fields">
               <div class="col-3 mb-3">
-                <label for="tenant-code" class="form-label">Code<span class="text-danger">*</span></label>
-                <input class="form-control" id="tenant-code" placeholder="Tenant Code" v-model="code" />
+                <label for="tenant-code" class="form-label">{{ $t('ui.code') }}<span class="text-danger">*</span></label>
+                <input class="form-control" id="tenant-code" :placeholder="$t('ui.tenantCode')" v-model="code" />
               </div>
             </div>
 
@@ -61,34 +61,34 @@
             <section class="tenant-panel">
               <header class="panel-heading">
                 <h6>Mongo</h6>
-                <p>Database connection and transport security</p>
+                <p>{{ $t('ui.databaseConnectionAndTransportSecurity') }}</p>
               </header>
               <div class="panel-body">
 
             <div class="tenant-fields">
               <div class="col-3 mb-3">
-                  <label for="mongo-host" class="form-label">Host</label>
-                  <input class="form-control" id="mongo-host" placeholder="host" v-model="mongo.host" />
+                  <label for="mongo-host" class="form-label">{{ $t('ui.host') }}</label>
+                  <input class="form-control" id="mongo-host" :placeholder="$t('ui.hostPlaceholder')" v-model="mongo.host" />
               </div>
               <div class="col-3 mb-3">
-                  <label for="mongo-gcp-host" class="form-label">GCP host</label>
-                  <input class="form-control" id="mongo-gcp-host" placeholder="GCP host" v-model="mongo.gcpHost" />
+                  <label for="mongo-gcp-host" class="form-label">{{ $t('ui.gcpHost') }}</label>
+                  <input class="form-control" id="mongo-gcp-host" :placeholder="$t('ui.gcpHost')" v-model="mongo.gcpHost" />
               </div>
               <div class="col-3 mb-3">
-                  <label for="mongo-port" class="form-label">Port</label>
+                  <label for="mongo-port" class="form-label">{{ $t('ui.port') }}</label>
                   <input class="form-control" id="mongo-port" placeholder="27017" v-model="mongo.port" />
               </div>
               <div class="col-3 mb-3">
-                  <label for="mongo-name" class="form-label">DB name</label>
+                  <label for="mongo-name" class="form-label">{{ $t('ui.dbName') }}</label>
                   <input class="form-control" id="mongo-name" placeholder="tenant-xxxxx-trial" v-model="mongo.name" />
               </div>
               <div class="col-3 mb-3">
-                  <label for="mongo-user-name" class="form-label">DB username</label>
-                  <input class="form-control" id="mongo-user-name" placeholder="Username" v-model="mongo.userName" />
+                  <label for="mongo-user-name" class="form-label">{{ $t('ui.dbUsername') }}</label>
+                  <input class="form-control" id="mongo-user-name" :placeholder="$t('ui.username')" v-model="mongo.userName" />
               </div>
               <div class="col-3 mb-3">
-                  <label for="mongo-user-pwd" class="form-label">DB password</label>
-                  <input class="form-control" id="mongo-user-pwd" placeholder="Password" v-model="mongo.userPwd" />
+                  <label for="mongo-user-pwd" class="form-label">{{ $t('ui.dbPassword') }}</label>
+                  <input class="form-control" id="mongo-user-pwd" :placeholder="$t('lockPassword')" v-model="mongo.userPwd" />
               </div>
               <div class="col-12 mt-2">
                 <div class="card tls-panel">
@@ -96,30 +96,30 @@
                     <div class="d-flex align-items-start justify-content-between gap-3">
                       <div>
                         <h6 class="card-title mb-1">SSL</h6>
-                        <p class="text-body-secondary small mb-0">Secure the Mongo connection with TLS.</p>
+                        <p class="text-body-secondary small mb-0">{{ $t('ui.secureTheMongoConnectionWithTLS') }}</p>
                       </div>
                       <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" role="switch" id="mongo-ssl" v-model="mongo.ssl.on" />
-                        <label class="form-check-label visually-hidden" for="mongo-ssl">Enable Mongo SSL</label>
+                        <label class="form-check-label visually-hidden" for="mongo-ssl">{{ $t('ui.enableMongoSSL') }}</label>
                       </div>
                     </div>
                     <div v-if="mongo.ssl.on" class="row g-3 mt-1 pt-3 border-top">
                       <div class="col-md-3">
                         <div class="form-check form-switch">
                           <input class="form-check-input" type="checkbox" role="switch" id="mongo-ssl-verify" v-model="mongo.ssl.verifyCertificate" />
-                          <label class="form-check-label" for="mongo-ssl-verify">Verify certificate</label>
+                          <label class="form-check-label" for="mongo-ssl-verify">{{ $t('ui.verifyCertificate') }}</label>
                         </div>
                       </div>
                       <div class="col-md-3">
                         <div class="form-check form-switch">
                           <input class="form-check-input" type="checkbox" role="switch" id="mongo-ssl-hot-reload" v-model="mongo.ssl.hotReload" />
-                          <label class="form-check-label" for="mongo-ssl-hot-reload">Hot reload</label>
+                          <label class="form-check-label" for="mongo-ssl-hot-reload">{{ $t('ui.hotReload') }}</label>
                         </div>
                       </div>
                       <div class="col-md-6">
-                        <label for="mongo-ssl-cert-file" class="form-label">Certificate authority file</label>
+                        <label for="mongo-ssl-cert-file" class="form-label">{{ $t('ui.certificateAuthorityFile') }}</label>
                         <input class="form-control" id="mongo-ssl-cert-file" placeholder="/path/to/ca.pem" v-model.trim="mongo.ssl.certFile" />
-                        <div class="form-text">Absolute path to the CA certificate file.</div>
+                        <div class="form-text">{{ $t('ui.absolutePathToTheCACertificateFile') }}</div>
                       </div>
                     </div>
                   </div>
@@ -132,25 +132,25 @@
             <section class="tenant-panel">
               <header class="panel-heading">
                 <h6>Redis</h6>
-                <p>Queue connection and transport security</p>
+                <p>{{ $t('ui.queueConnectionAndTransportSecurity') }}</p>
               </header>
               <div class="panel-body">
             <div class="tenant-fields">
               <div class="col mb-3">
-                  <label for="redis-host" class="form-label">Host</label>
+                  <label for="redis-host" class="form-label">{{ $t('ui.host') }}</label>
                   <input class="form-control" id="redis-host" placeholder="127.0.0.1" v-model="redis.host" />
               </div>
               <div class="col mb-3">
-                  <label for="redis-gcp-host" class="form-label">GCP host</label>
-                  <input class="form-control" id="redis-gcp-host" placeholder="GCP host" v-model="redis.gcpHost" />
+                  <label for="redis-gcp-host" class="form-label">{{ $t('ui.gcpHost') }}</label>
+                  <input class="form-control" id="redis-gcp-host" :placeholder="$t('ui.gcpHost')" v-model="redis.gcpHost" />
               </div>
               <div class="col mb-3">
-                  <label for="redis-port" class="form-label">Port</label>
+                  <label for="redis-port" class="form-label">{{ $t('ui.port') }}</label>
                   <input class="form-control" id="redis-port" placeholder="6379" v-model="redis.port" />
               </div>
               <div class="col mb-3">
-                  <label for="redis-pwd" class="form-label">Password</label>
-                  <input class="form-control" id="redis-pwd" placeholder="password" v-model="redis.pwd" />
+                  <label for="redis-pwd" class="form-label">{{ $t('lockPassword') }}</label>
+                  <input class="form-control" id="redis-pwd" :placeholder="$t('lockPassword')" v-model="redis.pwd" />
               </div>
               <div class="col-12 mt-2">
                 <div class="card tls-panel">
@@ -158,30 +158,30 @@
                     <div class="d-flex align-items-start justify-content-between gap-3">
                       <div>
                         <h6 class="card-title mb-1">SSL</h6>
-                        <p class="text-body-secondary small mb-0">Secure the Redis connection with TLS.</p>
+                        <p class="text-body-secondary small mb-0">{{ $t('ui.secureTheRedisConnectionWithTLS') }}</p>
                       </div>
                       <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" role="switch" id="redis-ssl" v-model="redis.ssl.on" />
-                        <label class="form-check-label visually-hidden" for="redis-ssl">Enable Redis SSL</label>
+                        <label class="form-check-label visually-hidden" for="redis-ssl">{{ $t('ui.enableRedisSSL') }}</label>
                       </div>
                     </div>
                     <div v-if="redis.ssl.on" class="row g-3 mt-1 pt-3 border-top">
                       <div class="col-md-3">
                         <div class="form-check form-switch">
                           <input class="form-check-input" type="checkbox" role="switch" id="redis-ssl-verify" v-model="redis.ssl.verifyCertificate" />
-                          <label class="form-check-label" for="redis-ssl-verify">Verify certificate</label>
+                          <label class="form-check-label" for="redis-ssl-verify">{{ $t('ui.verifyCertificate') }}</label>
                         </div>
                       </div>
                       <div class="col-md-3">
                         <div class="form-check form-switch">
                           <input class="form-check-input" type="checkbox" role="switch" id="redis-ssl-hot-reload" v-model="redis.ssl.hotReload" />
-                          <label class="form-check-label" for="redis-ssl-hot-reload">Hot reload</label>
+                          <label class="form-check-label" for="redis-ssl-hot-reload">{{ $t('ui.hotReload') }}</label>
                         </div>
                       </div>
                       <div class="col-md-6">
-                        <label for="redis-ssl-cert-file" class="form-label">Certificate authority file</label>
+                        <label for="redis-ssl-cert-file" class="form-label">{{ $t('ui.certificateAuthorityFile') }}</label>
                         <input class="form-control" id="redis-ssl-cert-file" placeholder="/path/to/ca.pem" v-model.trim="redis.ssl.certFile" />
-                        <div class="form-text">Absolute path to the CA certificate file.</div>
+                        <div class="form-text">{{ $t('ui.absolutePathToTheCACertificateFile') }}</div>
                       </div>
                     </div>
                   </div>
@@ -192,8 +192,8 @@
               </div>
             </section>
             <div class="tenant-save-bar">
-              <span>Tenant configuration</span>
-              <button type="button" class="btn btn-primary" @click="updateTenantConfig">Update</button>
+              <span>{{ $t('ui.tenantConfiguration') }}</span>
+              <button type="button" class="btn btn-primary" @click="updateTenantConfig">{{ $t('ui.update') }}</button>
             </div>
 
           </div>
@@ -211,16 +211,16 @@
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content">
             <div class="modal-header">
-              <h1 class="modal-title fs-5" id="staticBackdropLabel">Tenant Code</h1>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              <h1 class="modal-title fs-5" id="staticBackdropLabel">{{ $t('ui.tenantCode') }}</h1>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" :aria-label="$t('close')"></button>
             </div>
             <div class="modal-body">
-              <input class="form-control" id="tenant-modal-name" placeholder="Tenant Code" v-model="tenantModal.tenantCode.value" />
-              <p class="text-body-secondary">This will be used to uniquely identify a retailer in many places. It cannot be edited later.</p>
+              <input class="form-control" id="tenant-modal-name" :placeholder="$t('ui.tenantCode')" v-model="tenantModal.tenantCode.value" />
+              <p class="text-body-secondary">{{ $t('ui.thisWillBeUsedToUniquelyIdentifyARetailer') }}</p>
             </div>
             <div class="modal-footer">
-              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-              <button type="button" class="btn btn-primary" @click="doAddTenant">Submit</button>
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ $t('close') }}</button>
+              <button type="button" class="btn btn-primary" @click="doAddTenant">{{ $t('ui.submit') }}</button>
             </div>
           </div>
         </div>
@@ -234,10 +234,10 @@
         :id="showTenantDeleteModal"
         :data-id="dataTenantId"
         :warning="$t('deleteRoleWarningHtml')"
-        :info="info"
+        :info="$t('labels.tenantDeleteInfo')"
         @action="deleteTenantInfo">
       <template #title="{title}">
-        Are you will delete this tenant?
+        {{ $t('ui.areYouWillDeleteThisTenant') }}
       </template>
     </Action>
     <Btoast :id="toastId" ref="toastRef"></Btoast>
@@ -295,7 +295,7 @@ let config = reactive({
   showTenantDeleteModal:"showTenantDeleteModal",
   dataTenantId:"",
   id:"",
-  info:"This operation will permanently delete the tenant. To avoid unintentional actions, please confirm by entering the tenant code:"
+  info:""
 });
 
 const currentUuid = ref("");
@@ -354,7 +354,7 @@ const updateTenantConfig=async ()=>{
 
   try {
     await tenantApi.Update(currentUuid.value,tenant);
-    toastRef.value.show(i18n.global.getLocaleMessage(Storage.GetItem("i18n") || "en")?.success);
+    toastRef.value.show("success");
   }catch (err) {
     //401 error
     if (err?.response?.status === 401){
@@ -400,7 +400,7 @@ const deleteTenantInfo = async ()=>{
 
     await tenantApi.Delete(config.id);
     await getTenants();
-    toastRef.value.show(i18n.global.getLocaleMessage(Storage.GetItem("i18n") || "en")?.success);
+    toastRef.value.show("success");
     config.deleteTenantModal.hide();
   }catch (err) {
     //401 error

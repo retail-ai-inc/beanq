@@ -2,40 +2,40 @@
   <div class="channel">
     <header class="queue-page-header">
       <div>
-        <h5 class="queue-page-title">Queues</h5>
-        <p class="queue-page-description">Explore channels, inspect topics and monitor queue activity.</p>
+        <h5 class="queue-page-title">{{ $t('ui.queues') }}</h5>
+        <p class="queue-page-description">{{ $t('ui.exploreChannelsInspectTopicsAndMonitorQueueActivity') }}</p>
       </div>
-      <span class="page-context">Channel / Topic</span>
+      <span class="page-context">{{ $t('ui.channelTopic') }}</span>
     </header>
 
     <Spinner v-if="loading"/>
     <div v-else>
       <NoMessage v-if="JSON.stringify(queues) == '{}'"/>
       <div v-else>
-        <section class="queue-summary" aria-label="Queue summary on this page">
+        <section class="queue-summary" :aria-label="$t('ui.queueSummaryOnThisPage')">
           <div class="summary-heading">
-            <span class="summary-title">Current page</span>
-            <span class="summary-caption">Loaded queues</span>
+            <span class="summary-title">{{ $t('ui.currentPage') }}</span>
+            <span class="summary-caption">{{ $t('ui.loadedQueues') }}</span>
           </div>
           <dl class="summary-metrics">
             <div class="summary-metric">
-              <dt>Channels</dt>
+              <dt>{{ $t('ui.channels') }}</dt>
               <dd>{{ Object.keys(queues).length }}</dd>
             </div>
             <div class="summary-metric">
-              <dt>Topics</dt>
+              <dt>{{ $t('ui.topics') }}</dt>
               <dd>{{ Object.values(queues).reduce((count, items) => count + items.length, 0) }}</dd>
             </div>
             <div class="summary-metric">
-              <dt>Running topics</dt>
+              <dt>{{ $t('ui.runningTopics') }}</dt>
               <dd class="text-success">{{ Object.values(queues).reduce((count, items) => count + items.filter((topic) => topic.state === 'Run').length, 0) }}</dd>
             </div>
           </dl>
         </section>
 
         <div class="queue-list-heading">
-          <h6>Channels</h6>
-          <span>Expand a channel to inspect its topics</span>
+          <h6>{{ $t('ui.channels') }}</h6>
+          <span>{{ $t('ui.expandAChannelToInspectItsTopics') }}</span>
         </div>
         <Pagination v-if="queues.length > 0" :page="page" :total="total" @changePage="changePage"/>
         <div class="accordion" id="ui-accordion">
@@ -50,27 +50,27 @@
                   </svg>
                 </span>
                 <span class="channel-heading">
-                  <span class="channel-label">Channel</span>
+                  <span class="channel-label">{{ $t('channel') }}</span>
                   <span class="channel-name">{{ key }}</span>
                 </span>
-                <span class="channel-count">{{ item.length }} <span>topics</span></span>
+                <span class="channel-count">{{ item.length }} <span>{{ $t('ui.topicCountLabel') }}</span></span>
               </button>
             </h2>
             <div :id="key" class="accordion-collapse collapse show" data-bs-parent="#ui-accordion">
               <div class="accordion-body">
                 <div class="table-responsive">
                   <table class="table table-hover align-middle mb-0">
-                    <caption class="visually-hidden">Topics in channel {{ key }}</caption>
+                    <caption class="visually-hidden">{{ $t('ui.topicsInChannelValue', { value0: key }) }}</caption>
                     <thead>
                       <tr>
-                        <th scope="col" class="topic-column">Topic</th>
-                        <th scope="col">State</th>
-                        <th scope="col">Mood Type</th>
-                        <th scope="col" class="numeric-column">Memory usage <span class="unit-label">(byte)</span>
-                          <HelpIcon class="column-help" title="The number of bytes required to serialize the object, which can be used to estimate memory usage"/>
+                        <th scope="col" class="topic-column">{{ $t('ui.topic') }}</th>
+                        <th scope="col">{{ $t('ui.state') }}</th>
+                        <th scope="col">{{ $t('ui.moodType') }}</th>
+                        <th scope="col" class="numeric-column">{{ $t('ui.memoryUsage') }} <span class="unit-label">{{ $t('ui.byte') }}</span>
+                          <HelpIcon class="column-help" :title="$t('ui.theNumberOfBytesRequiredToSerializeTheObject')"/>
                         </th>
-                        <th scope="col" class="numeric-column">Idle <span class="unit-label">(s)</span>
-                          <HelpIcon class="column-help" title="Represents the number of seconds since a key was last accessed"/>
+                        <th scope="col" class="numeric-column">{{ $t('ui.idle') }} <span class="unit-label">{{ $t('ui.s') }}</span>
+                          <HelpIcon class="column-help" :title="$t('ui.representsTheNumberOfSecondsSinceAKeyWas')"/>
                         </th>
                       </tr>
                     </thead>
@@ -81,10 +81,10 @@
                         </th>
                         <td>
                           <span class="state-badge" :class="d.state == 'Run' ? 'state-running' : 'state-stopped'">
-                            <span class="state-dot" aria-hidden="true"></span>{{ d.state }}
+                            <span class="state-dot" aria-hidden="true"></span>{{ $uiText(d.state) }}
                           </span>
                         </td>
-                        <td><span class="badge type-badge" :class="'type-' + d.moodType.replace('_stream', '')">{{d.moodType.replace("_stream","")}}</span></td>
+                        <td><span class="badge type-badge" :class="'type-' + d.moodType.replace('_stream', '')">{{ $uiText(d.moodType) }}</span></td>
                         <td class="numeric-column">{{ d.size }}</td>
                         <td class="numeric-column">{{ d.idle }}</td>
                       </tr>

@@ -5,8 +5,6 @@
     <SidebarLayout></SidebarLayout>
     <ContentLayout></ContentLayout>
   </div>
-  <En/>
-  <Ja/>
 </template>
 
 <script setup>
@@ -19,8 +17,6 @@ onUnmounted(unsubscribe);
 import HeaderLayout from "./header.vue";
 import SidebarLayout from "./sidebar.vue";
 import ContentLayout from "./content.vue";
-import En from "./i18n/en.vue";
-import Ja from "./i18n/ja.vue";
 
 const [nav,hlang,] = [ref(Nav),ref(Langs)];
 

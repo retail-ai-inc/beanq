@@ -61,8 +61,8 @@ const dashboardApi = {
         let lineOpt = {};
 
         lineOpt.title = {
-            text: 'Queued messages',
-            subtext:`(chart:last minute)(${subtextNotice})(Mouse scroll wheel to view more)`
+            text: uiT("labels.queuedMessages"),
+            subtext:uiT("labels.chartMinute", {duration: subtextNotice})
         };
         lineOpt.tooltip = {
             trigger: 'item',
@@ -70,9 +70,9 @@ const dashboardApi = {
                 let html = `<div style="font-size: 12px">
                             ${param.data[3]}
                             <ul style="padding-left: .5rem;margin-bottom:0;list-style-type: none;">
-                                <li><span style="color:#198754">Ready:</span>${param.data[0]}</li>
-                                <li><span style="color:#dc3545">Pending:</span>${param.data[1]}</li>
-                                <li><span style="color:#0d6efd">Total:</span>${param.data[2]}</li>
+                                <li><span style="color:#198754">${uiT("labels.ready")}:</span>${param.data[0]}</li>
+                                <li><span style="color:#dc3545">${uiT("ui.pending")}:</span>${param.data[1]}</li>
+                                <li><span style="color:#0d6efd">${uiT("labels.total")}:</span>${param.data[2]}</li>
                             </ul>
                     </div>`;
                 return html;
@@ -130,14 +130,14 @@ const dashboardApi = {
 
         let line = {};
         line.title = {
-            text: 'Message rates',
-            subtext: `(chart:last minute)(${subtextNotice})`,
+            text: uiT("labels.messageRates"),
+            subtext: uiT("labels.chartWindow", {duration: subtextNotice}),
         };
         line.tooltip = {
             trigger: 'axis'
         };
         line.legend={
-            data: ['Publish', 'Confirm', 'Deliver', 'Redelivered', 'Acknowledge', 'Get(noack)'],
+            data: [uiT("labels.publish"), uiT("confirm"), uiT("labels.deliver"), uiT("labels.redelivered"), uiT("labels.acknowledge"), uiT("labels.getNoAck")],
             top:'18%'
         };
         line.grid = {
@@ -183,43 +183,43 @@ const dashboardApi = {
 
         line.series = [
             {
-                name: 'Publish',
+                name: uiT("labels.publish"),
                 type: 'line',
                 data: publish,
                 ...seriesConfig
             },
             {
-                name: 'Confirm',
+                name: uiT("confirm"),
                 type: 'line',
                 data: confirm,
                 ...seriesConfig
             },
             {
-                name: 'Deliver',
+                name: uiT("labels.deliver"),
                 type: 'line',
                 data: deliver,
                 ...seriesConfig
             },
             {
-                name: 'Redelivered',
+                name: uiT("labels.redelivered"),
                 type: 'line',
                 data: redelivered,
                 ...seriesConfig
             },
             {
-                name: 'Acknowledge',
+                name: uiT("labels.acknowledge"),
                 type: 'line',
                 data: ack,
                 ...seriesConfig
             },
             {
-                name: 'Get',
+                name: uiT("labels.get"),
                 type: 'line',
                 data: get,
                 ...seriesConfig
             },
             {
-                name: 'Get(noack)',
+                name: uiT("labels.getNoAck"),
                 type: 'line',
                 data: nget,
                 ...seriesConfig
@@ -237,12 +237,12 @@ const dashboardApi = {
     BarOption(values){
         let bar = {};
         bar.title = {
-            text: 'Queue Size',
+            text: uiT("labels.queueSize"),
             left: 'left'
         };
         bar.xAxis = {
             type: 'category',
-                data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+                data: [uiT("labels.mon"), uiT("labels.tue"), uiT("labels.wed"), uiT("labels.thu"), uiT("labels.fri"), uiT("labels.sat"), uiT("labels.sun")]
         };
         bar.yAxis = {
             type: 'value'
@@ -262,8 +262,8 @@ const dashboardApi = {
     PieOption(values){
         let pie = {};
         pie.title = {
-            text: 'Referer of a Website',
-            subtext: 'Fake Data',
+            text: uiT("labels.websiteReferrers"),
+            subtext: uiT("labels.sampleData"),
             left: 'center'
         };
         pie.tooltip = {
@@ -275,15 +275,15 @@ const dashboardApi = {
         };
         pie.series = [
             {
-                name: 'Access From',
+                name: uiT("labels.accessFrom"),
                 type: 'pie',
                 radius: '50%',
                 data: [
-                    { value: 1048, name: 'Search Engine' },
-                    { value: 735, name: 'Direct' },
-                    { value: 580, name: 'Email' },
-                    { value: 484, name: 'Union Ads' },
-                    { value: 300, name: 'Video Ads' }
+                    { value: 1048, name: uiT("labels.searchEngine") },
+                    { value: 735, name: uiT("labels.direct") },
+                    { value: 580, name: uiT("ui.email") },
+                    { value: 484, name: uiT("labels.affiliateAds") },
+                    { value: 300, name: uiT("labels.videoAds") }
                 ],
                 emphasis: {
                     itemStyle: {

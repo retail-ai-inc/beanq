@@ -18,7 +18,7 @@ const props = defineProps({
 })
 const [timeRef] = [ref(null)];
 onMounted(()=>{
-  new bootstrap.Tooltip(timeRef.value);
+  new bootstrap.Tooltip(timeRef.value, {title: () => timeRef.value.getAttribute("data-bs-title")});
 })
 
 const formatRelativeTime = ((pastTime)=>{

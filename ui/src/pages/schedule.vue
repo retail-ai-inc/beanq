@@ -2,40 +2,40 @@
   <div class="schedule">
     <header class="queue-page-header">
       <div>
-        <h5 class="queue-page-title">Scheduled Queues</h5>
-        <p class="queue-page-description">Explore scheduled queues, inspect topic state and track processing activity.</p>
+        <h5 class="queue-page-title">{{ $t('ui.scheduledQueues') }}</h5>
+        <p class="queue-page-description">{{ $t('ui.exploreScheduledQueuesInspectTopicStateAndTrackProcessing') }}</p>
       </div>
-      <span class="page-context">Channel / Topic</span>
+      <span class="page-context">{{ $t('ui.channelTopic') }}</span>
     </header>
 
     <Spinner v-if="loading"/>
     <div v-else>
       <NoMessage v-if="JSON.stringify(schedules) == '{}'"/>
       <div v-else>
-        <section class="queue-summary" aria-label="Schedule summary on this page">
+        <section class="queue-summary" :aria-label="$t('ui.scheduleSummaryOnThisPage')">
           <div class="summary-heading">
-            <span class="summary-title">Current page</span>
-            <span class="summary-caption">Loaded scheduled topics</span>
+            <span class="summary-title">{{ $t('ui.currentPage') }}</span>
+            <span class="summary-caption">{{ $t('ui.loadedScheduledTopics') }}</span>
           </div>
           <dl class="summary-metrics">
             <div class="summary-metric">
-              <dt>Channels</dt>
+              <dt>{{ $t('ui.channels') }}</dt>
               <dd>{{ Object.keys(schedules).length }}</dd>
             </div>
             <div class="summary-metric">
-              <dt>Topics</dt>
+              <dt>{{ $t('ui.topics') }}</dt>
               <dd>{{ Object.values(schedules).reduce((count, items) => count + items.length, 0) }}</dd>
             </div>
             <div class="summary-metric">
-              <dt>Running topics</dt>
+              <dt>{{ $t('ui.runningTopics') }}</dt>
               <dd class="text-success">{{ Object.values(schedules).reduce((count, items) => count + items.filter((topic) => topic.state === 'Run').length, 0) }}</dd>
             </div>
           </dl>
         </section>
 
         <div class="queue-list-heading">
-          <h6>Channels</h6>
-          <span>Expand a channel to inspect its topics</span>
+          <h6>{{ $t('ui.channels') }}</h6>
+          <span>{{ $t('ui.expandAChannelToInspectItsTopics') }}</span>
         </div>
         <Pagination :page="page" :total="total" @changePage="changePage"/>
         <div class="accordion" id="schedule-ui-accordion">
@@ -49,24 +49,24 @@
                   </svg>
                 </span>
                 <span class="channel-heading">
-                  <span class="channel-label">Channel</span>
+                  <span class="channel-label">{{ $t('channel') }}</span>
                   <span class="channel-name">{{ key }}</span>
                 </span>
-                <span class="channel-count">{{ item.length }} <span>topics</span></span>
+                <span class="channel-count">{{ item.length }} <span>{{ $t('ui.topicCountLabel') }}</span></span>
               </button>
             </h2>
             <div :id="key" class="accordion-collapse collapse show" data-bs-parent="#schedule-ui-accordion">
               <div class="accordion-body">
                 <div class="table-responsive">
                   <table class="table table-hover align-middle mb-0">
-                    <caption class="visually-hidden">Scheduled topics in channel {{ key }}</caption>
+                    <caption class="visually-hidden">{{ $t('ui.scheduledTopicsInChannelValue', { value0: key }) }}</caption>
                     <thead>
                       <tr>
-                        <th scope="col" class="topic-column">Topic</th>
-                        <th scope="col">State</th>
-                        <th scope="col" class="numeric-column">Size</th>
-                        <th scope="col" class="numeric-column">Memory usage</th>
-                        <th scope="col" class="numeric-column">Processed</th>
+                        <th scope="col" class="topic-column">{{ $t('ui.topic') }}</th>
+                        <th scope="col">{{ $t('ui.state') }}</th>
+                        <th scope="col" class="numeric-column">{{ $t('ui.size') }}</th>
+                        <th scope="col" class="numeric-column">{{ $t('ui.memoryUsage') }}</th>
+                        <th scope="col" class="numeric-column">{{ $t('ui.processed') }}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -74,7 +74,7 @@
                         <th scope="row"><span class="topic-name">{{ d.topic }}</span></th>
                         <td>
                           <span class="state-badge" :class="d.state == 'Run' ? 'state-running' : 'state-stopped'">
-                            <span class="state-dot" aria-hidden="true"></span>{{ d.state }}
+                            <span class="state-dot" aria-hidden="true"></span>{{ $uiText(d.state) }}
                           </span>
                         </td>
                         <td class="numeric-column">{{ d.size }}</td>

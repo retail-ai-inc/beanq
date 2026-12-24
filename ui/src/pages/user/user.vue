@@ -2,15 +2,15 @@
   <div class="user">
     <header class="event-page-header">
       <div>
-        <h5>Admin Users</h5>
-        <p>Manage administrator accounts, roles and account access.</p>
+        <h5>{{ $t('ui.adminUsers') }}</h5>
+        <p>{{ $t('ui.manageAdministratorAccountsRolesAndAccountAccess') }}</p>
       </div>
-      <span class="page-context">Administration / Users</span>
+      <span class="page-context">{{ $t('ui.administrationUsers') }}</span>
     </header>
-    <section class="user-tools" aria-label="Search and manage users">
+    <section class="user-tools" :aria-label="$t('ui.searchAndManageUsers')">
       <div class="account-search">
-        <label for="formId">Account</label>
-        <input type="text" class="form-control" id="formId" name="formId" v-model="accountInput" placeholder="Search by account">
+        <label for="formId">{{ $t('ui.account') }}</label>
+        <input type="text" class="form-control" id="formId" name="formId" v-model="accountInput" :placeholder="$t('ui.searchByAccount')">
       </div>
       <div class="search-action"><button type="submit" class="btn btn-primary" @click="SearchByAccount">{{$t('search')}}</button></div>
       <div class="add-action"><button type="button" class="btn btn-primary" @click="addUserModal">{{$t('add')}}</button></div>
@@ -20,15 +20,15 @@
     <div v-else>
       <NoMessage v-if="users.length <= 0" class="log-empty-state">
         <template #content="{content}">
-          There is no admin, please create one.
+          {{ $t('ui.thereIsNoAdminPleaseCreateOne') }}
         </template>
       </NoMessage>
       <div v-else>
-        <section class="event-results" aria-label="Admin user list">
+        <section class="event-results" :aria-label="$t('ui.adminUserList')">
         <div class="log-toolbar">
           <div class="results-heading">
-            <h6>Administrator accounts</h6>
-            <span>{{ users.length }} on this page</span>
+            <h6>{{ $t('ui.administratorAccounts') }}</h6>
+            <span>{{ $t('ui.valueOnThisPage', { value0: users.length }) }}</span>
           </div>
           <Pagination :page="page" :total="total" :cursor="cursor" @changePage="changePage"/>
         </div>
@@ -37,12 +37,12 @@
           <thead>
           <tr>
             <th scope="col" class="w-table-number">#</th>
-            <th scope="col" class="text-center">Id</th>
-            <th scope="col" class="text-center">Account</th>
-            <th scope="col" class="text-center">Active</th>
-            <th scope="col" class="text-center">Type</th>
-            <th scope="col" class="col-4 text-center">Detail</th>
-            <th scope="col" class="col-2 text-center">Action</th>
+            <th scope="col" class="text-center">{{ $t('ui.id') }}</th>
+            <th scope="col" class="text-center">{{ $t('ui.account') }}</th>
+            <th scope="col" class="text-center">{{ $t('ui.active') }}</th>
+            <th scope="col" class="text-center">{{ $t('ui.type') }}</th>
+            <th scope="col" class="col-4 text-center">{{ $t('ui.detail') }}</th>
+            <th scope="col" class="col-2 text-center">{{ $t('ui.action') }}</th>
           </tr>
           </thead>
           <tbody>
@@ -51,9 +51,9 @@
             <td class="text-center record-id">{{item._id}}</td>
             <td class="text-center account-cell">{{item.account}}</td>
             <td class="text-center">
-              <span class="user-status" :class="item.active == 1 ? 'green' : 'red'">{{item.active == "1" ? "active" :"locked"}}</span>
+              <span class="user-status" :class="item.active == 1 ? 'green' : 'red'">{{ $t(item.active == '1' ? 'ui.active' : 'labels.locked') }}</span>
             </td>
-            <td class="text-center"><span class="user-type">{{item.type}}</span></td>
+            <td class="text-center"><span class="user-type">{{ $uiText(item.type) }}</span></td>
             <td class="text-center">
           <span class="d-inline-block text-truncate account-detail">
             {{item.detail}}
@@ -81,13 +81,13 @@
         <div class="modal-content">
           <div class="modal-header">
             <h1 class="modal-title fs-5" id="addUserDetailLabel">
-              {{accountReadOnly == true ? "Edit User" : "Add User"}}
+              {{ $t(accountReadOnly ? 'labels.editUser' : 'labels.addUser') }}
               </h1>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" :aria-label="$t('close')"></button>
           </div>
           <div class="modal-body">
             <div class="mb-3">
-              <label for="accountInput" class="form-label">Account ID
+              <label for="accountInput" class="form-label">{{ $t('ui.accountID') }}
               </label>
               <input
                   type="text"
@@ -97,65 +97,73 @@
                   v-model="userForm.account"
                   :readonly="accountReadOnly == true ? 'readonly': false"
                   :disabled="accountReadOnly === true ? 'disabled': false"
-                  placeholder="Account ID should be an email"
+                  :placeholder="$t('ui.accountIDShouldBeAnEmail')"
               />
               <div class="invalid-feedback">
-                Please input an account.
+                {{ $t('errors.emailRequired') }}
               </div>
             </div>
-            <div class="mb-3">
-              <label for="passwordInput" class="form-label">Password</label>
+            <div class="mb-3" v-if="userForm.type !== 'google'">
+              <label for="passwordInput" class="form-label">{{ $t('lockPassword') }}</label>
               <input
                   name="passwordInput"
-                  type="text"
+                  type="password"
+                  autocomplete="new-password"
                   class="form-control"
                   id="passwordInput"
                   v-model="userForm.password"
-                  placeholder="The password length range is 5-36 chars"
+                  :placeholder="$t('ui.useAPasswordOf1272Bytes')"
                   @input="checkValid"
               />
               <div class="invalid-feedback">
-                password must be 5-36 characters. must requirea symbol  must required atleast one uppercase letter.
+                {{ $t('ui.passwordMustContainBetween12And72Bytes') }}
               </div>
             </div>
             <div class="mb-3">
-              <label for="typeSelect" class="form-label">Type</label>
-              <select class="form-select" aria-label="Type Select" id="typeSelect" name="typeSelect" v-model="userForm.type">
-                <option selected>Open this select menu</option>
-                <option value="normal">Normal</option>
+              <label for="typeSelect" class="form-label">{{ $t('ui.type') }}</label>
+              <select class="form-select" :aria-label="$t('ui.typeSelect')" id="typeSelect" name="typeSelect" v-model="userForm.type">
+                <option value="" disabled>{{ $t('ui.openThisSelectMenu') }}</option>
+                <option value="normal">{{ $t('ui.normal') }}</option>
                 <option value="google">Google</option>
               </select>
             </div>
+            <div class="mb-3" v-if="userForm.type === 'google'">
+              <label for="googleIdInput" class="form-label">{{ $t('ui.googleAccountID') }}</label>
+              <input class="form-control" id="googleIdInput" v-model="userForm.googleId" />
+              <div class="form-text">{{ $t('ui.useTheImmutableGoogleAccountIDFromYourVerified') }}</div>
+            </div>
             <div class="mb-3">
-              <label for="roleSelect" class="form-label">Role</label>
+              <label for="roleSelect" class="form-label">{{ $t('role') }}</label>
               <select class="form-select" id="roleSelect" name="roleSelect" v-model="userForm.roleId" v-if="roles.length > 0">
                 <option v-for="(item,key) in roles" :value="item._id" :key="key" :selected="userForm.roleId === item._id">{{item.name}}</option>
               </select>
               <div v-else>
-                <div>Please add a role by clicking <router-link to="/admin/role" class="btn text-primary">here</router-link> first</div>
+                <i18n-t keypath="labels.addRoleHelp" tag="div" scope="global">
+                  <template #link><router-link to="/admin/role" class="btn text-primary">{{ $t('ui.here') }}</router-link></template>
+                </i18n-t>
               </div>
 
             </div>
             <div class="mb-3">
               <label class="form-label">
-                Active
+                {{ $t('ui.active') }}
                 <div class="form-check">
                   <input class="form-check-input" type="radio" name="flexRadioDefault" id="flexRadioDefault1" value="1" v-model="userForm.active" :checked="userForm.active == 1">
                   <label class="form-check-label" for="flexRadioDefault1">
-                    Yes
+                    {{ $t('ui.yes') }}
                   </label>
                 </div>
                 <div class="form-check">
                   <input class="form-check-input" type="radio" name="flexRadioDefault" id="flexRadioDefault2" value="2" v-model="userForm.active" :checked="userForm.active == 2">
                   <label class="form-check-label" for="flexRadioDefault2">
-                    No
+                    {{ $t('ui.no') }}
                   </label>
                 </div>
               </label>
 
             </div>
             <div class="mb-3">
-              <label for="detailArea" class="form-label">Account Detail</label>
+              <label for="detailArea" class="form-label">{{ $t('ui.accountDetail') }}</label>
               <textarea class="form-control" id="detailArea" name="detailArea" rows="3" v-model="userForm.detail"></textarea>
             </div>
           </div>
@@ -173,7 +181,7 @@
 
     <Action :label="deleteLabel" :id="showDeleteModal" :data-id="userId" :warning="$t('deleteRoleWarningHtml')" :info="$t('deleteRoleInfoHtml')" @action="deleteUser">
       <template #title="{title}">
-        Are you sure you want to delete the user?
+        {{ $t('ui.areYouSureYouWantToDeleteTheUser') }}
       </template>
     </Action>
     <Btoast :id="id" ref="toastRef">
@@ -285,7 +293,6 @@ function checkValid(e){
   next.style.display = "none";
   //check account
   if(e.currentTarget.id === "accountInput"){
-    next.innerHTML = "Please input an Email account";
     if(datas.userForm.account === "" || Base.CheckEmail(datas.userForm.account) === false){
       next.style.display = "block";
     }
@@ -294,15 +301,13 @@ function checkValid(e){
   if(e.currentTarget.id === 'passwordInput'){
     let len = datas.userForm.password.length;
     if(len <= 0){
-      next.innerHTML = "";
       next.style.display = "none";
       return;
     }
-    const regex = /^(?=.*[A-Z])(?=.*[^A-Za-z0-9\s]).{5,36}$/;
-    if(!regex.test(datas.userForm.password)){
+    const bytes = new TextEncoder().encode(datas.userForm.password).length;
+    if(bytes < 12 || bytes > 72){
       next.style.display = "block";
       next.style.color = "#dc3545";
-      next.innerHTML = "password must be 5-36 characters. must require symbol . must required at least one uppercase letter.";
     }
   }
 }
@@ -331,7 +336,7 @@ async function addUser(e){
       loginModal.value.error(new Error(e));
       return
     }
-    toastRef.value.show(e.message);
+    toastRef.value.show(e);
   }
   
 }
@@ -347,7 +352,7 @@ async function editUser(){
       loginModal.value.error(new Error(e));
       return
     }
-    toastRef.value.show(e.message);
+    toastRef.value.show(e);
   }
 }
 
@@ -374,7 +379,7 @@ async function deleteUser(){
       loginModal.value.error(new Error(e));
       return
     }
-    toastRef.value.show(e.message);
+    toastRef.value.show(e);
   }
 
 }

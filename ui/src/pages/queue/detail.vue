@@ -4,19 +4,19 @@
       <table class="table table-striped" style="table-layout: fixed">
         <thead>
         <tr>
-          <th scope="col" style="width:8%">Id</th>
-          <th scope="col" style="width:8%">Topic</th>
-          <th scope="col" style="width:10%">RegisteredAt</th>
-          <th scope="col" style="width:8%">Priority</th>
-          <th scope="col" style="width:6%">Channel</th>
-          <th scope="col" style="width:10%">Topic</th>
-          <th scope="col" style="width:35%">Payload</th>
+          <th scope="col" style="width:8%">{{ $t('ui.id') }}</th>
+          <th scope="col" style="width:8%">{{ $t('ui.topic') }}</th>
+          <th scope="col" style="width:10%">{{ $t('ui.registeredat') }}</th>
+          <th scope="col" style="width:8%">{{ $t('ui.priority') }}</th>
+          <th scope="col" style="width:6%">{{ $t('channel') }}</th>
+          <th scope="col" style="width:10%">{{ $t('ui.topic') }}</th>
+          <th scope="col" style="width:35%">{{ $t('ui.payload') }}</th>
         </tr>
         </thead>
         <tbody class="table-body">
         <tr v-if="queueDetail.length === 0">
           <th scope="row" colspan="7" style="text-align: center;font-weight: normal">
-            Hurrah! We processed all messages.
+            {{ $t('noMsg') }}
           </th>
         </tr>
         <tr v-else v-for="(item, key) in queueDetail" :key="key">

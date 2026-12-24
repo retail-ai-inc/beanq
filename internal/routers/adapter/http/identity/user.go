@@ -5,20 +5,29 @@ import (
 	"strings"
 
 	"github.com/retail-ai-inc/beanq/v4/helper/berror"
+	"github.com/retail-ai-inc/beanq/v4/helper/bmongo"
 	"github.com/retail-ai-inc/beanq/v4/helper/ui"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/middleware"
 	"github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/request"
 	reply "github.com/retail-ai-inc/beanq/v4/internal/routers/adapter/http/response"
 	domain "github.com/retail-ai-inc/beanq/v4/internal/routers/domain/identity"
+	tokens "github.com/retail-ai-inc/beanq/v4/internal/routers/infrastructure/auth"
 )
 
 type User struct {
-	gateway domain.UserGateway
-	ui      ui.Ui
+	gateway  domain.UserGateway
+	ui       ui.Ui
+	sessions *tokens.Manager
 }
 
-func NewUser(gateway domain.UserGateway, ui ui.Ui) *User {
-	return &User{gateway: gateway, ui: ui}
+func NewUser(gateway domain.UserGateway, ui ui.Ui, managers ...*tokens.Manager) *User {
+	u := &User{gateway: gateway, ui: ui}
+	if len(managers) > 0 {
+		u.sessions = managers[0]
+	} else {
+		u.sessions = tokens.NewManager(ui, tokens.NewMemoryBackend())
+	}
+	return u
 }
 
 type UserListDTO struct {
@@ -59,8 +68,16 @@ func (t *User) Add(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	input.Account = strings.TrimSpace(input.Account)
+	if input.Account == t.ui.Root.UserName {
+		reply.APIError(w, http.StatusBadRequest, berror.MissParameterCode, "account name is reserved")
+		return
+	}
+	if err := bmongo.ValidateNewUser(input.Account, input.Password, input.Type); err != nil {
+		reply.BadRequest(w, err)
+		return
+	}
 
-	if input.Account == "" || input.Password == "" {
+	if input.Account == "" || (input.Type != "google" && input.Password == "") {
 		reply.APIError(w, http.StatusBadRequest, berror.MissParameterCode, "account and password are required")
 		return
 	}
@@ -103,6 +120,12 @@ func (t *User) Edit(w http.ResponseWriter, r *http.Request) {
 		reply.BadRequest(w, err)
 		return
 	}
+	if input.Password != nil && *input.Password != "" {
+		if err := bmongo.ValidatePassword(*input.Password); err != nil {
+			reply.BadRequest(w, err)
+			return
+		}
+	}
 	count, err := t.gateway.Edit(r.Context(), id, input)
 	if err != nil {
 		reply.StorageError(w, r, err)
@@ -129,6 +152,9 @@ func (t *User) Check(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pwd := input.Password
+	if !allowCredentialAttempt(w, r, t.sessions, username) {
+		return
+	}
 
 	if pwd == "" {
 		reply.APIError(w, http.StatusForbidden, berror.UnauthorizedCode, "incorrect password")

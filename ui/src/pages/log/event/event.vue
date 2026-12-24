@@ -4,27 +4,27 @@
     <div class="container-fluid event-content">
       <header class="event-page-header">
         <div>
-          <h5>Event Logs</h5>
-          <p>Inspect message activity, filter events and manage individual records.</p>
+          <h5>{{ $t('ui.eventLogs') }}</h5>
+          <p>{{ $t('ui.inspectMessageActivityFilterEventsAndManageIndividualRecords') }}</p>
         </div>
-        <span class="page-context">Message / Event</span>
+        <span class="page-context">{{ $t('ui.messageEvent') }}</span>
       </header>
       <!--search-->
       <Search :form="form" @search="search"/>
       <Spinner v-if="loading" class="log-loading-state"/>
       <!--search end-->
-      <section class="event-results" aria-label="Event records">
+      <section class="event-results" :aria-label="$t('ui.eventRecords')">
       <div class="log-toolbar">
         <div class="results-heading">
-          <h6>Event records</h6>
-          <span>{{ eventLogs.length }} on this page</span>
+          <h6>{{ $t('ui.eventRecords') }}</h6>
+          <span>{{ $t('ui.valueOnThisPage', { value0: eventLogs.length }) }}</span>
         </div>
         <Pagination :page="page" :total="total" :cursor="cursor" @changePage="changePage"/>
-        <select class="form-select form-select-sm page-size-select" aria-label="Records per page"  @change="changeItem">
-          <option :selected="pageSize===10" value="10">10 / page</option>
-          <option value="20"  :selected="pageSize === 20" >20 / page</option>
-          <option value="50" :selected="pageSize===50">50 / page</option>
-          <option value="100" :selected="pageSize===100">100 / page</option>
+        <select class="form-select form-select-sm page-size-select" :aria-label="$t('ui.recordsPerPage')"  @change="changeItem">
+          <option :selected="pageSize===10" value="10">{{ $t('ui.10Page') }}</option>
+          <option value="20"  :selected="pageSize === 20" >{{ $t('ui.20Page') }}</option>
+          <option value="50" :selected="pageSize===50">{{ $t('ui.50Page') }}</option>
+          <option value="100" :selected="pageSize===100">{{ $t('ui.100Page') }}</option>
         </select>
       </div>
 
@@ -35,14 +35,14 @@
               <thead>
                 <tr>
                   <th scope="col" class="text-nowrap">#</th>
-                  <th scope="col" class="text-nowrap">Message Id</th>
-                  <th scope="col" class="text-nowrap">Channel</th>
-                  <th scope="col" class="text-nowrap">Topic</th>
-                  <th scope="col" class="text-nowrap">Mood Type</th>
-                  <th scope="col" class="text-center">Status</th>
-                  <th scope="col" class="text-nowrap">Add Time</th>
-                  <th scope="col" class="text-nowrap">Payload</th>
-                  <th scope="col" class="text-center text-nowrap">Action</th>
+                  <th scope="col" class="text-nowrap">{{ $t('ui.messageID') }}</th>
+                  <th scope="col" class="text-nowrap">{{ $t('channel') }}</th>
+                  <th scope="col" class="text-nowrap">{{ $t('ui.topic') }}</th>
+                  <th scope="col" class="text-nowrap">{{ $t('ui.moodType') }}</th>
+                  <th scope="col" class="text-center">{{ $t('ui.status') }}</th>
+                  <th scope="col" class="text-nowrap">{{ $t('ui.addTime') }}</th>
+                  <th scope="col" class="text-nowrap">{{ $t('ui.payload') }}</th>
+                  <th scope="col" class="text-center text-nowrap">{{ $t('ui.action') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -58,11 +58,11 @@
                   </td>
                   <td>{{item.channel}}</td>
                   <td><div @click="filter(item.topic)" class="topic-filter" style="cursor: copy">{{item.topic}}</div></td>
-                  <td><span class="type-badge">{{item.moodType}}</span></td>
+                  <td><span class="type-badge">{{ $uiText(item.moodType) }}</span></td>
                   <td class="text-center">
-                    <span v-if="item.status == 'success'" class="status-badge status-success">{{item.status}}</span>
-                    <span v-else-if="item.status == 'failed'" class="status-badge status-failed">{{item.status}}</span>
-                    <span v-else-if="item.status == 'published'" class="status-badge status-published">{{item.status}}</span>
+                    <span v-if="item.status == 'success'" class="status-badge status-success">{{ $uiText(item.status) }}</span>
+                    <span v-else-if="item.status == 'failed'" class="status-badge status-failed">{{ $uiText(item.status) }}</span>
+                    <span v-else-if="item.status == 'published'" class="status-badge status-published">{{ $uiText(item.status) }}</span>
                   </td>
                   <td>
                     <TimeToolTips :past-time="item.addTime" />
@@ -85,12 +85,12 @@
 
       <div class="log-toolbar log-toolbar-footer">
         <Pagination :page="page" :total="total" :cursor="cursor" @changePage="changePage"/>
-        <select class="form-select form-select-sm page-size-select" aria-label="Records per page"
+        <select class="form-select form-select-sm page-size-select" :aria-label="$t('ui.recordsPerPage')"
                  @change="changeItem">
-          <option :selected="pageSize===10" value="10">10 / page</option>
-          <option value="20"  :selected="pageSize === 20" >20 / page</option>
-          <option value="50" :selected="pageSize===50">50 / page</option>
-          <option value="100" :selected="pageSize===100">100 / page</option>
+          <option :selected="pageSize===10" value="10">{{ $t('ui.10Page') }}</option>
+          <option value="20"  :selected="pageSize === 20" >{{ $t('ui.20Page') }}</option>
+          <option value="50" :selected="pageSize===50">{{ $t('ui.50Page') }}</option>
+          <option value="100" :selected="pageSize===100">{{ $t('ui.100Page') }}</option>
         </select>
       </div>
 
@@ -101,15 +101,15 @@
       <!--edit modal end-->
       <!--retry modal begin-->
       <Action :label="retryLabel" :id="showRetryModal" :data-id="dataId" :warning="$t('retryWarningHtml')" :info="$t('retryInfoHtml')" @action="retryInfo">
-        <template #title="{title}">
-<!--          {{l.retryModal.title}}-->
+        <template #title>
+          {{$t('sureRetry')}}
         </template>
       </Action>
       <!--retry modal end-->
       <!--delete modal begin-->
-      <Action :label="deleteLabel" :id="showDeleteModal" :data-id="dataId" :warning="$t('retryWarningHtml')" :info="$t('retryInfoHtml')" @action="deleteInfo">
-        <template #title="{title}">
-<!--          {{l.deleteModal.title}}-->
+      <Action :label="deleteLabel" :id="showDeleteModal" :data-id="dataId" :warning="$t('deleteRoleWarningHtml')" :info="$t('deleteRoleInfoHtml')" @action="deleteInfo">
+        <template #title>
+          {{$t('sureDelete')}}
         </template>
       </Action>
       <!--delete modal end-->
@@ -191,7 +191,7 @@ function deleteModal(item){
 async function deleteInfo(){
 
   if(data.deleteId === ""){
-    eventRef.value.show("missing Id");
+    eventRef.value.show("errors.missingId");
     return;
   }
   try {
@@ -200,7 +200,7 @@ async function deleteInfo(){
     eventRef.value.show("success");
 
   }catch (e) {
-    eventRef.value.show(e.error);
+    eventRef.value.show(e);
   }
 }
 
@@ -218,14 +218,14 @@ function retryModal(item){
 async function retryInfo(){
   data.retryModal.hide();
   if(data.retryItem._id === ""){
-    eventRef.value.show("missing Id");
+    eventRef.value.show("errors.missingId");
     return;
   }
   try{
     let res = await eventApi.Retry(data.retryItem._id,data.retryItem);
     eventRef.value.show("success");
   }catch (e) {
-    eventRef.value.show(e.response.data.msg);
+    eventRef.value.show(e);
   }
 
 }
@@ -266,7 +266,7 @@ async function editInfo(item){
     data.infoDetailModal.hide();
 
   }catch (e) {
-    eventRef.value.show(e.error);
+    eventRef.value.show(e);
   }
 
 }

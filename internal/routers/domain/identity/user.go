@@ -3,6 +3,7 @@ package identity
 import "context"
 
 type CreateUser struct {
+	GoogleID string `json:"googleId" validate:"required_if=Type google,omitempty,max=255"`
 	Account  string `json:"account"`
 	Password string `json:"password"`
 	Type     string `json:"type"`
@@ -12,6 +13,7 @@ type CreateUser struct {
 }
 
 type EditUser struct {
+	GoogleID *string `json:"googleId" validate:"omitempty,max=255"`
 	Password *string `json:"password"`
 	Active   *int32  `json:"active"`
 	Type     *string `json:"type"`

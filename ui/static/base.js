@@ -13,7 +13,7 @@ const Base = {
         const alertPlaceholder = document.getElementById('payloadAlertInfo');
         alertPlaceholder.innerHTML = `<div class="alert alert-${type} alert-dismissible" id="my-alert" role="alert">
           <div>${message}</div>
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="${uiT('close')}"></button>
           </div>`;
     },
     CheckEmail(email){
@@ -38,28 +38,15 @@ const Base = {
         const days = Math.floor(hours / 24);
         const weeks = Math.floor(days / 7);
 
-        if (diffMs < 0) {
-            return "future time";
-        }
-
-        if (seconds < 60) {
-            return `${seconds} seconds ago`;
-        } else if (minutes < 60) {
-            return `${minutes} minutes ago`;
-        } else if (hours < 24) {
-            return `${hours} hours ago`;
-        } else if (days < 7) {
-            return `${days} days ago`;
-        } else if (weeks < 4) {
-            return `${weeks} weeks ago`;
-        } else {
-            // More than one month will display the complete date
-            return past.toLocaleDateString("zh-CN", {
-                year: "numeric",
-                month: "2-digit",
-                day: "2-digit"
-            });
-        }
+        if (!Number.isFinite(diffMs)) return pastTime;
+        if (diffMs < 0) return uiT("labels.futureTime");
+        const relative = new Intl.RelativeTimeFormat(uiLocale(), {numeric: "always"});
+        if (seconds < 60) return relative.format(-seconds, "second");
+        if (minutes < 60) return relative.format(-minutes, "minute");
+        if (hours < 24) return relative.format(-hours, "hour");
+        if (days < 7) return relative.format(-days, "day");
+        if (weeks < 4) return relative.format(-weeks, "week");
+        return past.toLocaleDateString(uiLocale(), {year: "numeric", month: "2-digit", day: "2-digit"});
     }
 }
 
@@ -71,16 +58,18 @@ const Storage = {
         return localStorage.getItem(key);
     },
     Clear(){
-        return localStorage.clear();
+        const locale = savedUILocale();
+        localStorage.clear();
+        localStorage.setItem("i18n", locale);
     }
 }
 
 function ByteConvert(bytes, decimals = 2) {
-    if (!+bytes) return '0 Bytes';
+    if (!+bytes) return `0 ${uiT("labels.bytes")}`;
 
     const k = 1024;
     const dm = decimals < 0 ? 0 : decimals;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+    const sizes = [uiT("labels.bytes"), 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
 
     const i = Math.floor(Math.log(bytes) / Math.log(k));
 

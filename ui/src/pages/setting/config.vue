@@ -2,33 +2,35 @@
   <div class="config container-fluid">
       <header class="config-page-header">
       <div>
-        <h5>Configuration</h5>
-        <p>Manage authentication, notification services and alert rules.</p>
+        <h5>{{ $t('config') }}</h5>
+        <p>{{ $t('ui.manageAuthenticationNotificationServicesAndAlertRules') }}</p>
       </div>
-      <span class="page-context">Administration / Settings</span>
+      <span class="page-context">{{ $t('ui.administrationSettings') }}</span>
     </header>
       <div class="row">
         <div class="col">
 
-          <nav class="config-navigation" aria-label="Configuration sections">
+          <nav class="config-navigation" :aria-label="$t('ui.configurationSections')">
             <div class="nav nav-tabs" id="nav-tab" role="tablist">
-              <button class="nav-link active" id="google-tab" data-bs-toggle="tab" data-bs-target="#google-pan" type="button" role="tab" aria-controls="google-pan" aria-selected="true">Google Login</button>
-              <button class="nav-link" id="google-recaptcha-tab" data-bs-toggle="tab" data-bs-target="#google-recaptcha-pan" type="button" role="tab" aria-controls="google-recaptcha-pan" aria-selected="false">Google Fraud Defense</button>
-              <button class="nav-link" id="smtp-tab" data-bs-toggle="tab" data-bs-target="#smtp-pan" type="button" role="tab" aria-controls="smtp-pan" aria-selected="false">Email</button>
-              <button class="nav-link" id="slack-tab" data-bs-toggle="tab" data-bs-target="#slack-pane" type="button" role="tab" aria-controls="slack-pane" aria-selected="false">Slack</button>
-              <button class="nav-link" id="alert-rule-tab" data-bs-toggle="tab" data-bs-target="#alert-rule-pane" type="button" role="tab" aria-controls="alert-rule-pane" aria-selected="false">Alert Rule</button>
+              <button v-for="(section, index) in sections" :key="section.name" class="nav-link"
+                      :class="{active: activeSection === section.name}" :id="`${section.name}-tab`"
+                      type="button" role="tab" :aria-controls="section.panel"
+                      :aria-selected="activeSection === section.name" :tabindex="activeSection === section.name ? 0 : -1"
+                      @click="selectSection(index)" @keydown.right.prevent="selectSection(index + 1, true)"
+                      @keydown.left.prevent="selectSection(index - 1, true)" @keydown.home.prevent="selectSection(0, true)"
+                      @keydown.end.prevent="selectSection(sections.length - 1, true)">{{ $t(section.label) }}</button>
             </div>
           </nav>
 
 
           <div class="tab-content config-panels" id="myTabContent">
             <!--google credential-->
-            <Google  class="tab-pane fade show active form-pane"
+            <Google v-show="activeSection === 'google'" class="tab-pane show active form-pane"
                      id="google-pan"
                      role="tabpanel" aria-labelledby="google-tab" tabindex="0"
                      v-model="form.google"
             />
-            <GoogleRecaptcha class="tab-pane fade form-pane"
+            <GoogleRecaptcha v-show="activeSection === 'google-recaptcha'" class="tab-pane show active form-pane"
                      id="google-recaptcha-pan"
                      role="tabpanel"
                      aria-labelledby="google-recaptcha-tab"
@@ -36,7 +38,7 @@
                      v-model="form.googleRecaptcha"
             />
             <!--smtp-->
-            <Smtp class="tab-pane fade form-pane email-pane"
+            <Smtp v-show="activeSection === 'smtp'" class="tab-pane show active form-pane email-pane"
                   id="smtp-pan"
                   role="tabpanel"
                   aria-labelledby="smtp-tab"
@@ -44,7 +46,7 @@
                   v-model="form.email"
             />
 
-            <Slack class="tab-pane fade form-pane"
+            <Slack v-show="activeSection === 'slack'" class="tab-pane show active form-pane"
                       id="slack-pane"
                       role="tabpanel"
                       aria-labelledby="slack-tab"
@@ -52,7 +54,7 @@
                       v-model="form.slack"
             />
             <!--alert rule-->
-            <AlertRule class="tab-pane fade rule-pane"
+            <AlertRule v-show="activeSection === 'alert-rule'" class="tab-pane show active rule-pane"
                       id="alert-rule-pane"
                       role="tabpanel"
                       aria-labelledby="alert-rule-tab"
@@ -63,7 +65,7 @@
 
           </div>
           <div class="config-save-bar">
-            <span>Configuration settings</span>
+            <span>{{ $t('ui.configurationSettings') }}</span>
             <button class="btn btn-primary" type="button" @click="edit">{{$t('save')}}</button>
           </div>
         </div>
@@ -73,7 +75,24 @@
   </div>
 </template>
 <script setup>
-import {ref,watch,onMounted} from 'vue';
+import {ref,watch,onMounted,nextTick} from 'vue';
+const sections = [
+  {name: 'google', panel: 'google-pan', label: 'ui.googleLogin'},
+  {name: 'google-recaptcha', panel: 'google-recaptcha-pan', label: 'ui.googleFraudDefense'},
+  {name: 'smtp', panel: 'smtp-pan', label: 'ui.email'},
+  {name: 'slack', panel: 'slack-pane', label: 'labels.slack'},
+  {name: 'alert-rule', panel: 'alert-rule-pane', label: 'ui.alertRule'},
+];
+const activeSection = ref('google');
+async function selectSection(index, focus = false) {
+  const section = sections[(index + sections.length) % sections.length];
+  activeSection.value = section.name;
+  if (focus) {
+    await nextTick();
+    document.getElementById(`${section.name}-tab`)?.focus();
+  }
+}
+
 import Btoast from "../components/btoast.vue";
 import LoginModal from "../components/loginModal.vue";
 import i18n from "i18n";
@@ -252,7 +271,7 @@ const edit = async () => {
 
   try {
     let res = await configApi.updateConfig(result);
-    toastRef.value.show(i18n.global.getLocaleMessage(Storage.GetItem("i18n") || "en")?.success);
+    toastRef.value.show("success");
   }catch (err) {
     //401 error
     if (err?.response?.status === 401){

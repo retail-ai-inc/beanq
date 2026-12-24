@@ -6,111 +6,76 @@
 
     <select class="form-select"
             size="3"
-            aria-label="size 3 select"
+            :aria-label="$t('ui.size3Select')"
             style="border: none;overflow: hidden;margin-top: 20px;"
             v-model="email.used"
             @change="chooseSelect"
     >
-      <option selected style="padding: 10px;font-weight: bold;">Choose an email service provider</option>
+      <option value="" disabled style="padding: 10px;font-weight: bold;">{{ $t('ui.chooseAnEmailServiceProvider') }}</option>
       <option value="smtp" style="padding: 10px">SMTP</option>
       <option value="sendGrid" style="padding: 10px">SendGrid</option>
     </select>
     <div class="smtp" v-if="email.used == 'smtp'">
     <div class="row g-3 align-items-center m-2">
       <div class="col-1 text-end">
-        <label for="clientId" class="col-form-label">Host:</label>
+        <label for="smtp-host" class="col-form-label">{{ $t('ui.host383') }}</label>
       </div>
       <div class="col-6">
-        <input type="text" id="host" class="form-control" v-model="email.smtp.host" aria-describedby="passwordHelpInline" required>
-      </div>
-      <div class="col-3">
-                    <span id="clientIdHelpInline" class="form-text">
-
-                    </span>
+        <input type="text" id="smtp-host" class="form-control" v-model="email.smtp.host" required>
       </div>
     </div>
 
     <div class="row g-3 align-items-center m-2">
       <div class="col-1 text-end">
-        <label for="clientSecret" class="col-form-label">Port:</label>
+        <label for="smtp-port" class="col-form-label">{{ $t('ui.port384') }}</label>
       </div>
       <div class="col-6">
-        <input type="text" id="port" class="form-control" v-model="email.smtp.port" aria-describedby="passwordHelpInline" required>
-      </div>
-      <div class="col-3">
-                    <span id="clientSecretHelpInline" class="form-text">
-
-                    </span>
+        <input type="text" id="smtp-port" class="form-control" v-model="email.smtp.port" required>
       </div>
     </div>
 
     <div class="row g-3 align-items-center m-2">
       <div class="col-1 text-end">
-        <label for="callBackUrl" class="col-form-label">User:</label>
+        <label for="smtp-user" class="col-form-label">{{ $t('ui.user') }}</label>
       </div>
       <div class="col-6">
-        <input type="text" id="user" class="form-control" v-model="email.smtp.user" aria-describedby="passwordHelpInline" required>
-      </div>
-      <div class="col-3">
-                    <span id="callBackUrlHelpInline" class="form-text">
-
-                    </span>
+        <input type="text" id="smtp-user" class="form-control" v-model="email.smtp.user" required>
       </div>
     </div>
     <div class="row g-3 align-items-center m-2">
       <div class="col-1 text-end">
-        <label for="callBackUrl" class="col-form-label">Password:</label>
+        <label for="smtp-password" class="col-form-label">{{ $t('ui.password386') }}</label>
       </div>
       <div class="col-6">
-        <input type="text" id="password" class="form-control" v-model="email.smtp.password" aria-describedby="passwordHelpInline" required>
-      </div>
-      <div class="col-3">
-                    <span id="callBackUrlHelpInline" class="form-text">
-
-                    </span>
+        <input type="text" id="smtp-password" class="form-control" v-model="email.smtp.password" required>
       </div>
     </div>
     </div>
     <div class="sendGrid" v-if="email.used == 'sendGrid'">
       <div class="row g-3 align-items-center m-2">
         <div class="col-1 text-end">
-          <label for="clientId" class="col-form-label">Key:</label>
+          <label for="sendgrid-key" class="col-form-label">{{ $t('ui.key376') }}</label>
         </div>
         <div class="col-6">
-          <input type="text" id="key" class="form-control" v-model="email.sendGrid.key" aria-describedby="passwordHelpInline" required>
-        </div>
-        <div class="col-3">
-                    <span id="clientIdHelpInline" class="form-text">
-
-                    </span>
+          <input type="text" id="sendgrid-key" class="form-control" v-model="email.sendGrid.key" required>
         </div>
       </div>
 
       <div class="row g-3 align-items-center m-2">
         <div class="col-1 text-end">
-          <label for="clientSecret" class="col-form-label">FromName:</label>
+          <label for="sendgrid-from-name" class="col-form-label">{{ $t('ui.fromname') }}</label>
         </div>
         <div class="col-6">
-          <input type="text" id="fromName" class="form-control" v-model="email.sendGrid.fromName" aria-describedby="passwordHelpInline" required>
-        </div>
-        <div class="col-3">
-                    <span id="clientSecretHelpInline" class="form-text">
-
-                    </span>
+          <input type="text" id="sendgrid-from-name" class="form-control" v-model="email.sendGrid.fromName" required>
         </div>
       </div>
 
       <div class="row g-3 align-items-center m-2">
         <div class="col-1 text-end">
-          <label for="callBackUrl" class="col-form-label">FromAddress:</label>
+          <label for="sendgrid-from-address" class="col-form-label">{{ $t('ui.fromaddress') }}</label>
         </div>
         <div class="col-6">
-          <input type="text" id="fromAddress" class="form-control" v-model="email.sendGrid.fromAddress" aria-describedby="passwordHelpInline" required>
-        </div>
-        <div class="col-3">
-                    <span id="callBackUrlHelpInline" class="form-text">
-
-                    </span>
+          <input type="text" id="sendgrid-from-address" class="form-control" v-model="email.sendGrid.fromAddress" required>
         </div>
       </div>
     </div>

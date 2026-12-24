@@ -1,15 +1,15 @@
 <template>
   <div class="card">
     <div class="card-header bg-secondary text-white">
-      Key Space
+      {{ $t('ui.keySpace') }}
     </div>
     <table class="table table-striped table-hover" style="table-layout: fixed">
       <thead>
       <tr>
-        <th scope="col" class="text-start pl-10">DbName</th>
-        <th scope="col" class="text-end">Keys</th>
-        <th scope="col" class="text-end">Expires</th>
-        <th scope="col" class="text-end pr-10">Avg ttl</th>
+        <th scope="col" class="text-start pl-10">{{ $t('ui.dbName') }}</th>
+        <th scope="col" class="text-end">{{ $t('redisKeys') }}</th>
+        <th scope="col" class="text-end">{{ $t('ui.expires') }}</th>
+        <th scope="col" class="text-end pr-10">{{ $t('ui.avgTtl') }}</th>
       </tr>
       </thead>
       <tbody>

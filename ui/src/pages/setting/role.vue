@@ -2,17 +2,17 @@
   <div class="role">
     <header class="event-page-header">
       <div>
-        <h5>Admin Roles</h5>
-        <p>Manage administrator roles and their navigation permissions.</p>
+        <h5>{{ $t('ui.adminRoles') }}</h5>
+        <p>{{ $t('ui.manageAdministratorRolesAndTheirNavigationPermissions') }}</p>
       </div>
-      <span class="page-context">Administration / Roles</span>
+      <span class="page-context">{{ $t('ui.administrationRoles') }}</span>
     </header>
-    <section class="role-tools" aria-label="Search and manage roles">
+    <section class="role-tools" :aria-label="$t('ui.searchAndManageRoles')">
       <div class="role-search">
-        <label for="formId">Role name</label>
-        <input type="text" class="form-control" id="formId" name="formId" v-model="nameInput" placeholder="Search by role name">
+        <label for="formId">{{ $t('ui.roleName') }}</label>
+        <input type="text" class="form-control" id="formId" name="formId" v-model="nameInput" :placeholder="$t('ui.searchByRoleName')">
       </div>
-      <div class="search-action"><button type="submit" class="btn btn-primary" @click="SearchByAccount">Search</button></div>
+      <div class="search-action"><button type="submit" class="btn btn-primary" @click="SearchByAccount">{{ $t('search') }}</button></div>
       <div class="add-action"><button type="button" class="btn btn-primary" @click="addRoleModal">{{$t('add')}}</button></div>
     </section>
 
@@ -20,15 +20,15 @@
     <div v-else>
       <NoMessage v-if="roles.length <= 0" class="log-empty-state">
         <template #content="{content}">
-        There is no role, please create one.
+        {{ $t('ui.thereIsNoRolePleaseCreateOne') }}
         </template>
       </NoMessage>
       <div v-else>
-        <section class="event-results" aria-label="Admin role list">
+        <section class="event-results" :aria-label="$t('ui.adminRoleList')">
         <div class="log-toolbar">
           <div class="results-heading">
-            <h6>Administrator roles</h6>
-            <span>{{ roles.length }} on this page</span>
+            <h6>{{ $t('ui.administratorRoles') }}</h6>
+            <span>{{ $t('ui.valueOnThisPage', { value0: roles.length }) }}</span>
           </div>
           <Pagination :page="page" :total="total" :cursor="cursor" @changePage="changePage"/>
         </div>
@@ -37,10 +37,10 @@
           <thead>
           <tr>
             <th scope="col" class="w-table-number">#</th>
-            <th scope="col" class="col-2 text-center">ID</th>
-            <th scope="col" class="text-center">Name</th>
-            <th scope="col" class="col-4 text-center">Detail</th>
-            <th scope="col" class="text-end">Action</th>
+            <th scope="col" class="col-2 text-center">{{ $t('ui.id') }}</th>
+            <th scope="col" class="text-center">{{ $t('ui.name') }}</th>
+            <th scope="col" class="col-4 text-center">{{ $t('ui.detail') }}</th>
+            <th scope="col" class="text-end">{{ $t('ui.action') }}</th>
           </tr>
           </thead>
           <tbody>
@@ -75,13 +75,13 @@
         <div class="modal-content">
           <div class="modal-header">
             <h1 class="modal-title fs-5" id="addRoleDetailLabel">
-              {{accountReadOnly == true ? "Edit Role" : "Add Role"}}
+              {{ $t(accountReadOnly ? 'labels.editRole' : 'labels.addRole') }}
             </h1>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" :aria-label="$t('close')"></button>
           </div>
           <div class="modal-body">
             <div class="mb-3">
-              <label for="nameInput" class="form-label role-name-label">Role Name
+              <label for="nameInput" class="form-label role-name-label">{{ $t('ui.roleName308') }}
                 <input
                     type="text"
                     class="form-control"
@@ -90,16 +90,16 @@
                     v-model="roleForm.name"
                     :readonly="accountReadOnly == true ? 'readonly': false"
                     :disabled="accountReadOnly === true ? 'disabled': false"
-                    placeholder="Please input a role name"
+                    :placeholder="$t('ui.pleaseInputARoleName')"
                 />
               </label>
 
               <div class="invalid-feedback">
-                Please input a role name.
+                {{ $t('ui.pleaseInputARoleName310') }}
               </div>
             </div>
             <div class="mb-3">
-              <label class="form-label">Roles</label>
+              <label class="form-label">{{ $t('ui.roles') }}</label>
               <tree class="permission-tree" :nodes="nodes" :checkedIds="roleForm.roles" @choose="chooseNode"/>
             </div>
           </div>
@@ -107,8 +107,7 @@
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{$t('close')}}</button>
             <button type="button" class="btn btn-primary" @click="addRole" v-if="accountReadOnly == false">{{$t('add')}}</button>
             <button type="button" class="btn btn-primary" @click="editRole" v-else>{{$t('edit')}}</button>
-            <div class="invalid-feedback">
-            </div>
+            <div class="invalid-feedback">{{ $uiError(serverError) }}</div>
           </div>
         </div>
       </div>
@@ -117,7 +116,7 @@
 
     <Action :label="deleteLabel" :id="showDeleteModal" :data-id="roleId" :warning="$t('deleteRoleWarningHtml')" :info="$t('deleteRoleInfoHtml')" @action="deleteRole">
       <template #title="{title}">
-        Are you sure you want to delete the role?
+        {{ $t('ui.areYouSureYouWantToDeleteTheRole') }}
       </template>
     </Action>
     <Btoast :id="id" ref="toastRef">
@@ -148,6 +147,7 @@ const [roles,accountReadOnly,addRoleDetail] = [ref([]),ref(false),ref(null)];
 const [page,pageSize,cursor,total] = [ref(1),ref(10),ref(0),ref(0)];
 const [nameInput,roleId] = [ref(""),ref("")];
 const roleForm = ref({name:"",roles:[]});
+const serverError = ref(null);
 const nodes = ref(Nav);
 const [loginId,loginModal] = [ref("staticBackdrop"),ref("loginModal")];
 const loading = ref(false);
@@ -271,7 +271,6 @@ function checkValid(e){
   let nextSiblingOfParent = parentElement.nextElementSibling;
   nextSiblingOfParent.style.display = "none";
 
-  nextSiblingOfParent.innerHTML = "Please input a name";
   if(roleForm.value.name === ""){
     nextSiblingOfParent.style.display = "block";
   }
@@ -299,8 +298,8 @@ async function addRole(e){
       return
     }
     next.style.display = "block";
-    next.innerHTML = e;
-    toastRef.value.show(e.message);
+    serverError.value = e;
+    toastRef.value.show(e);
   }
 
 }
@@ -334,7 +333,7 @@ async function deleteRole(){
       loginModal.value.error(new Error(e));
       return
     }
-    toastRef.value.show(e.message);
+    toastRef.value.show(e);
   }
 }
 

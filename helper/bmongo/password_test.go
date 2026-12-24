@@ -13,7 +13,7 @@ func TestCheckPassword(t *testing.T) {
 	mt.Run("query excludes supplied password and requires active account without role lookup", func(mt *mtest.T) {
 		store := &BMongo{database: mt.DB, managerCollection: "managers"}
 		mt.AddMockResponses(mtest.CreateCursorResponse(0, mt.DB.Name()+".managers", mtest.FirstBatch,
-			bson.D{{Key: "password", Value: "secret"}}))
+			bson.D{{Key: "passwordHash", Value: testPasswordHash(t, "secret")}}))
 		valid, err := store.CheckPassword(context.Background(), "user@example.com", "secret")
 		if err != nil || !valid {
 			mt.Fatalf("valid=%v err=%v", valid, err)
@@ -28,7 +28,7 @@ func TestCheckPassword(t *testing.T) {
 			mt.Fatal("supplied password must not be part of the database query")
 		}
 		projection := command.Lookup("projection").Document()
-		if projection.Lookup("password").Int32() != 1 || projection.Lookup("_id").Int32() != 0 {
+		if projection.Lookup("passwordHash").Int32() != 1 || projection.Lookup("_id").Int32() != 0 {
 			mt.Fatal(projection)
 		}
 		if mt.GetStartedEvent() != nil {
@@ -51,7 +51,7 @@ func TestCheckPassword(t *testing.T) {
 		mt.Run(tc.name, func(mt *mtest.T) {
 			store := &BMongo{database: mt.DB, managerCollection: "managers"}
 			mt.AddMockResponses(mtest.CreateCursorResponse(0, mt.DB.Name()+".managers", mtest.FirstBatch,
-				bson.D{{Key: "password", Value: tc.stored}}))
+				bson.D{{Key: "passwordHash", Value: testPasswordHash(t, tc.stored)}}))
 			valid, err := store.CheckPassword(context.Background(), "user@example.com", tc.supplied)
 			if err != nil || valid != tc.want {
 				mt.Fatalf("valid=%v err=%v want=%v", valid, err, tc.want)
@@ -98,4 +98,16 @@ func TestCheckPasswordRejectsInvalidInputBeforeQuery(t *testing.T) {
 			t.Fatalf("account=%q: valid=%v err=%v", tc.account, valid, err)
 		}
 	}
+}
+
+func testPasswordHash(t *testing.T, password string) string {
+	t.Helper()
+	if password == "" {
+		return ""
+	}
+	hash, err := hashPassword(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return hash
 }

@@ -3,7 +3,7 @@
     <ul>
       <li class="tree-item" v-for="(item,key) in nodes" :key="key">
         <input type="checkbox" :value="item.value" :pid="item.pid" :id="item.id" @click="choose"  :checked="checkedIds.includes(item.id) ? 'checked' : false">
-        <label>{{item.label}}</label>
+        <label>{{ $t(item.mark) }}</label>
         <div v-if="('children' in item) && item.children.length > 0">
           <tree-node :nodes="item.children" :checkedIds="checkedIds" @choose="treeChoose"/>
         </div>

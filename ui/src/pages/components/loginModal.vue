@@ -4,7 +4,7 @@
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
           <div class="modal-header">
-            <h1 class="modal-title fs-5" id="staticBackdropLabel">Your login session has expired.</h1>
+            <h1 class="modal-title fs-5" id="staticBackdropLabel">{{ $t('ui.yourLoginSessionHasExpired') }}</h1>
           </div>
           <div class="modal-body" style="padding: 2.5rem 0;text-align: center">
             <button class="btn btn-primary" @click="reLogin">{{$t('reLogin')}}</button>
